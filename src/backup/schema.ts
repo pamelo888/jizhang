@@ -134,7 +134,8 @@ function findProblem(data: LedgerData): string | null {
       const original = transactions.get(t.originalTransactionId)
       const matches = original && (t.type === 'refund'
         ? original.type === 'expense' && original.parentTransferId === null
-        : isDebt(original))
+        // 删掉还款后，支出可以从「朋友帮我付」改成自己付，那笔还款还在回收站里。
+        : isDebt(original) || (t.deletedAt !== null && original.type === 'expense'))
       if (!matches) return '退款或还款找不到原记录'
       if (t.deletedAt === null) {
         if (original.deletedAt !== null || t.date < original.date) return '退款或还款和原记录对不上'

@@ -1,0 +1,114 @@
+import type { LedgerDB } from '../db/db'
+import type { Account } from '../db/types'
+import { checkRecordDate, todayInMalaysia } from '../domain/date'
+import { MAX_AMOUNT_SEN } from '../domain/money'
+import { cleanName, ledgerWrite, rule } from './core'
+
+export const ACCOUNT_COLORS = ['#1f6fb5', '#c98a00', '#2c7a55', '#7a5fd0', '#c2543f', '#2f7f92', '#6b7280']
+
+export interface AccountInput {
+  name: string
+  openingBalanceSen: number
+  openingDate: string
+  includeInDisposable: boolean
+  color: string
+}
+
+function checkOpening(input: Pick<AccountInput, 'openingBalanceSen' | 'openingDate'>, now: number) {
+  rule(Number.isInteger(input.openingBalanceSen) && Math.abs(input.openingBalanceSen) <= MAX_AMOUNT_SEN, '余额格式不对')
+  const date = checkRecordDate(input.openingDate, now)
+  rule(date !== 'future', '开始日期不能是未来')
+  rule(date === 'ok', '请选择开始日期')
+}
+
+async function checkNameFree(db: LedgerDB, name: string, ownId?: string) {
+  const same = await db.accounts.where('name').equals(name).first()
+  rule(!same || same.id === ownId, `已经有叫「${name}」的账户`)
+}
+
+async function insert(db: LedgerDB, id: string, input: AccountInput, now: number) {
+  const name = cleanName(input.name, '账户')
+  checkOpening(input, now)
+  await checkNameFree(db, name)
+  const last = await db.accounts.orderBy('sortOrder').last()
+  await db.accounts.add({
+    id,
+    name,
+    openingBalanceSen: input.openingBalanceSen,
+    openingDate: input.openingDate,
+    includeInDisposable: input.includeInDisposable,
+    archivedAt: null,
+    color: input.color,
+    icon: '',
+    sortOrder: (last?.sortOrder ?? -1) + 1,
+    createdAt: now,
+    updatedAt: now,
+  })
+}
+
+export function createAccount(db: LedgerDB, id: string, input: AccountInput, now = Date.now()): Promise<void> {
+  return ledgerWrite(db, now, async () => {
+    if (await db.accounts.get(id)) return
+    await insert(db, id, input, now)
+  })
+}
+
+/** 首次设置：一次写入全部账户。 */
+export function setUpAccounts(
+  db: LedgerDB, inputs: Pick<AccountInput, 'name' | 'openingBalanceSen'>[], now = Date.now(),
+): Promise<void> {
+  return ledgerWrite(db, now, async () => {
+    rule(inputs.length > 0, '至少要有一个账户')
+    // 另一个窗口已经设置过时，不重复建立。
+    if ((await db.accounts.count()) > 0) return
+    for (const [index, input] of inputs.entries()) {
+      await insert(db, crypto.randomUUID(), {
+        ...input,
+        openingDate: todayInMalaysia(now),
+        includeInDisposable: true,
+        color: ACCOUNT_COLORS[index % ACCOUNT_COLORS.length]!,
+      }, now)
+    }
+  })
+}
+
+/** 回收站里的记录也算，否则恢复后会找不到账户。 */
+export async function accountHasRecords(db: LedgerDB, id: string): Promise<boolean> {
+  const count = await db.transactions.where('accountId').equals(id).or('toAccountId').equals(id).count()
+  return count > 0
+}
+
+export function updateAccount(db: LedgerDB, id: string, input: AccountInput, now = Date.now()): Promise<void> {
+  return ledgerWrite(db, now, async () => {
+    const account = await db.accounts.get(id)
+    rule(account, '这个账户已经不存在')
+    const name = cleanName(input.name, '账户')
+    await checkNameFree(db, name, id)
+    const openingChanged =
+      input.openingBalanceSen !== account.openingBalanceSen || input.openingDate !== account.openingDate
+    if (openingChanged) {
+      checkOpening(input, now)
+      rule(!(await accountHasRecords(db, id)), '已经有记录的账户，不能改初始余额和开始日期')
+    }
+    const changes: Partial<Account> = {
+      name,
+      openingBalanceSen: input.openingBalanceSen,
+      openingDate: input.openingDate,
+      includeInDisposable: input.includeInDisposable,
+      color: input.color,
+      updatedAt: now,
+    }
+    await db.accounts.update(id, changes)
+  })
+}
+
+export function deleteAccount(db: LedgerDB, id: string, now = Date.now()): Promise<void> {
+  return ledgerWrite(db, now, async () => {
+    const account = await db.accounts.get(id)
+    if (!account) return
+    rule(!(await accountHasRecords(db, id)), '这个账户有记录（包括回收站里的），不能删除')
+    const others = await db.accounts.filter((a) => a.id !== id && a.archivedAt === null).count()
+    rule(others > 0, '至少要保留一个账户')
+    await db.accounts.delete(id)
+  })
+}

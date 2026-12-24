@@ -1,29 +1,80 @@
-import { Navigate, Route, Routes } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
+import { purgeExpired } from './actions/transactions'
 import { channel } from './channel'
 import { Navigation } from './components/Navigation'
 import { UpdateNotice } from './components/UpdateNotice'
-import { BudgetPage, EntryPage, HomePage, RecordsPage, StatsPage } from './pages/placeholders'
+import { db } from './db/db'
+import { AccountEditPage } from './pages/AccountEditPage'
+import { AccountPage } from './pages/AccountPage'
+import { CategoriesPage, CategoryEditPage } from './pages/CategoriesPage'
+import { BudgetPage, StatsPage } from './pages/ComingPages'
+import { EntryPage } from './pages/EntryPage'
+import { HomePage } from './pages/HomePage'
+import { RecordPage } from './pages/RecordPage'
+import { RecordsPage } from './pages/RecordsPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { SetupPage } from './pages/SetupPage'
+import { TrashPage } from './pages/TrashPage'
+import { TripsPage } from './pages/TripsPage'
+import { LedgerProvider, useLedger } from './ui/LedgerContext'
+import { ToastProvider } from './ui/Toast'
 
 export function App() {
+  useEffect(() => {
+    purgeExpired(db).catch(console.error)
+  }, [])
   return (
-    <div className="app">
+    <>
+      {channel === 'test' && <p className="test-banner">测试版 · 请不要记真账</p>}
+      <UpdateNotice />
+      <LedgerProvider>
+        <ToastProvider>
+          <Shell />
+        </ToastProvider>
+      </LedgerProvider>
+    </>
+  )
+}
+
+function Shell() {
+  const { accounts, settings } = useLedger()
+  const { pathname } = useLocation()
+  // 只在重新打开 App、而且停在首页时，直接进入记一笔；首次设置完成后先看首页。
+  const [launchToEntry, setLaunchToEntry] = useState(
+    () => accounts.length > 0 && settings.openToEntry && pathname === '/')
+  useEffect(() => setLaunchToEntry(false), [])
+  // 要用大括号：新版 Chrome 的 scrollTo 会返回 Promise，不能当成 effect 的清理函数。
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+
+  if (accounts.length === 0) return <main><SetupPage /></main>
+  if (launchToEntry) return <Navigate to="/new" replace state={{ launched: true }} />
+
+  const onForm = pathname === '/new' || pathname.endsWith('/edit')
+  return (
+    <div className={onForm ? 'app on-form' : 'app'}>
       <Navigation />
-      <div className="content">
-        {channel === 'test' && <p className="test-banner">测试版 · 请不要记真账</p>}
-        <UpdateNotice />
-        <main>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/records" element={<RecordsPage />} />
-            <Route path="/new" element={<EntryPage />} />
-            <Route path="/budget" element={<BudgetPage />} />
-            <Route path="/stats" element={<StatsPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </main>
-      </div>
+      <main>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/records" element={<RecordsPage />} />
+          <Route path="/records/:id" element={<RecordPage />} />
+          <Route path="/records/:id/edit" element={<EntryPage key="edit" />} />
+          <Route path="/new" element={<EntryPage key="new" />} />
+          <Route path="/accounts/new" element={<AccountEditPage />} />
+          <Route path="/accounts/:id" element={<AccountPage />} />
+          <Route path="/accounts/:id/edit" element={<AccountEditPage />} />
+          <Route path="/budget" element={<BudgetPage />} />
+          <Route path="/stats" element={<StatsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/categories" element={<CategoriesPage />} />
+          <Route path="/categories/new" element={<CategoryEditPage />} />
+          <Route path="/categories/:id" element={<CategoryEditPage />} />
+          <Route path="/trips" element={<TripsPage />} />
+          <Route path="/trash" element={<TrashPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
     </div>
   )
 }

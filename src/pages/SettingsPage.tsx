@@ -1,9 +1,16 @@
 import { useEffect, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { Link } from 'react-router'
+import { updatePreferences } from '../actions/settings'
 import { channel } from '../channel'
+import { Icon } from '../components/Icon'
+import { Page } from '../components/Page'
+import { Switch } from '../components/Switch'
 import { clearAll, db } from '../db/db'
+import { useLedger } from '../ui/LedgerContext'
 
 type Status = 'checking' | 'ready' | 'unavailable'
+
+const LINKS = [['/categories', '分类'], ['/trips', '出行名称'], ['/trash', '回收站']] as const
 
 function useOfflineStatus(): Status {
   const [status, setStatus] = useState<Status>('serviceWorker' in navigator ? 'checking' : 'unavailable')
@@ -17,20 +24,21 @@ function useOfflineStatus(): Status {
   return status
 }
 
-function useStorageStatus(): Status {
-  const status = useLiveQuery(
-    () => db.settings.get('main').then((s): Status => (s ? 'ready' : 'unavailable'), (): Status => 'unavailable'),
-  )
-  return status ?? 'checking'
-}
-
 export function SettingsPage() {
   const offline = useOfflineStatus()
-  const storage = useStorageStatus()
+  const { settings } = useLedger()
 
   return (
-    <>
-      <header className="page-header"><h1>设置</h1></header>
+    <Page title="设置" back="/">
+      <div className="panel">
+        {LINKS.map(([to, label]) => (
+          <Link key={to} className="row" to={to}><span className="row-text">{label}</span><Icon name="chevron" /></Link>
+        ))}
+      </div>
+      <div className="panel">
+        <Switch label="打开 App 直接记一笔" checked={settings.openToEntry}
+          onChange={(openToEntry) => void updatePreferences(db, { openToEntry })} />
+      </div>
       <dl className="status-list">
         <div>
           <dt>离线使用</dt>
@@ -38,16 +46,10 @@ export function SettingsPage() {
             {{ checking: '正在准备…', ready: '已准备好，断网也能打开', unavailable: '这个浏览器不支持' }[offline]}
           </dd>
         </div>
-        <div>
-          <dt>本机存储</dt>
-          <dd data-status={storage}>
-            {{ checking: '正在检查…', ready: '正常', unavailable: '无法保存数据，请不要用无痕模式' }[storage]}
-          </dd>
-        </div>
         <div><dt>版本</dt><dd>{__APP_VERSION__}</dd></div>
       </dl>
       {channel === 'test' && <ClearTestData />}
-    </>
+    </Page>
   )
 }
 

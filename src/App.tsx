@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { purgeExpired } from './actions/transactions'
 import { channel } from './channel'
 import { AutoBackup } from './components/AutoBackup'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { Navigation } from './components/Navigation'
 import { UpdateNotice } from './components/UpdateNotice'
 import { db } from './db/db'
@@ -42,11 +43,13 @@ export function App() {
     <>
       {channel === 'test' && <p className="test-banner">测试版 · 请不要记真账</p>}
       <UpdateNotice />
-      <LedgerProvider>
-        <ToastProvider>
-          <Shell />
-        </ToastProvider>
-      </LedgerProvider>
+      <ErrorBoundary>
+        <LedgerProvider>
+          <ToastProvider>
+            <Shell />
+          </ToastProvider>
+        </LedgerProvider>
+      </ErrorBoundary>
     </>
   )
 }

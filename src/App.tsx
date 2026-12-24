@@ -10,7 +10,7 @@ import { AccountEditPage } from './pages/AccountEditPage'
 import { AccountPage } from './pages/AccountPage'
 import { BackupPage } from './pages/BackupPage'
 import { CategoriesPage, CategoryEditPage } from './pages/CategoriesPage'
-import { BudgetPage, StatsPage } from './pages/ComingPages'
+import { BudgetPage } from './pages/ComingPages'
 import { AlbumPage } from './pages/AlbumPage'
 import { AccountsPage } from './pages/AccountsPage'
 import { EditRecordPage, NewRecordPage, NewRefundPage, NewRepayPage } from './pages/entry/EntryPages'
@@ -24,7 +24,9 @@ import { RecordPage } from './pages/RecordPage'
 import { RecordsPage } from './pages/RecordsPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SetupPage } from './pages/SetupPage'
+import { StatsPage } from './pages/StatsPage'
 import { TrashPage } from './pages/TrashPage'
+import { TripPage } from './pages/TripPage'
 import { TripsPage } from './pages/TripsPage'
 import { LedgerProvider, useLedger } from './ui/LedgerContext'
 import { sweepUnusedPhotos } from './photos/photos'
@@ -95,6 +97,7 @@ function Shell() {
           <Route path="/categories/new" element={<CategoryEditPage />} />
           <Route path="/categories/:id" element={<CategoryEditPage />} />
           <Route path="/trips" element={<TripsPage />} />
+          <Route path="/trips/:id" element={<TripPage />} />
           <Route path="/backup" element={<BackupPage />} />
           <Route path="/drive" element={<DrivePage />} />
           <Route path="/trash" element={<TrashPage />} />

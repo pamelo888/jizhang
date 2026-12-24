@@ -54,17 +54,22 @@ export function disposableTotal(accounts: Account[], balances: Map<string, numbe
     .reduce((sum, a) => sum + balances.get(a.id)!, 0)
 }
 
-/** 某月的净支出和收入。退款在退款当月冲减支出；转账、调整和欠款不计入。 */
-export function monthSummary(transactions: Transaction[], month: string): { expenseSen: number; incomeSen: number } {
+/** 净支出和收入。退款冲减支出；转账、调整、欠款和还款不计入。首页、统计和筛选都用它。 */
+export function summarize(transactions: Transaction[]): { expenseSen: number; incomeSen: number } {
   let expenseSen = 0
   let incomeSen = 0
   for (const tx of transactions) {
-    if (tx.deletedAt !== null || monthOf(tx.date) !== month) continue
+    if (tx.deletedAt !== null) continue
     if (tx.type === 'expense') expenseSen += tx.amountSen
     else if (tx.type === 'refund') expenseSen -= tx.amountSen
     else if (tx.type === 'income') incomeSen += tx.amountSen
   }
   return { expenseSen, incomeSen }
+}
+
+/** 某月的净支出和收入。退款算在退款当月。 */
+export function monthSummary(transactions: Transaction[], month: string) {
+  return summarize(transactions.filter((tx) => monthOf(tx.date) === month))
 }
 
 /** 新的在前；同一天按记下的先后。 */

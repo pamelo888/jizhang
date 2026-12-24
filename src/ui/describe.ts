@@ -16,7 +16,7 @@ export interface Description {
 export function describe(tx: Transaction, ledger: Ledger, accountId?: string): Description {
   const { categoryById, accountById, tripById, personById, transactionById } = ledger
   const accountName = (id: string | null) => (id && accountById.get(id)?.name) || ''
-  const personName = (id: string | null) => (id && personById.get(id)?.name) || ''
+  const personName = (id: string | null) => (id && personById.get(id)?.name) || '朋友'
   const common = { linkId: tx.id }
   const account = accountName(tx.accountId)
 

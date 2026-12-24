@@ -1,13 +1,17 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { deleteTrip, renameTrip } from '../actions/trips'
 import { FormError, Page } from '../components/Page'
 import { db } from '../db/db'
-import type { Trip } from '../db/types'
+import type { Transaction, Trip } from '../db/types'
+import { summarize } from '../domain/ledger'
+import { tripRecords } from '../domain/stats'
 import { useLedger } from '../ui/LedgerContext'
 import { useAction, useToast } from '../ui/Toast'
 
 export function TripsPage() {
-  const { trips, transactions } = useLedger()
+  const { trips, transactions, transactionById } = useLedger()
+  const records = tripRecords(transactions, transactionById)
   return (
     <Page title="出行名称" back="/settings">
       {trips.length === 0
@@ -15,7 +19,7 @@ export function TripsPage() {
         : (
           <ul className="plain-list">
             {[...trips].sort((a, b) => b.createdAt - a.createdAt).map((trip) => (
-              <TripRow key={trip.id} trip={trip} count={transactions.filter((t) => t.tripId === trip.id).length} />
+              <TripRow key={trip.id} trip={trip} records={records.get(trip.id) ?? []} />
             ))}
           </ul>
         )}
@@ -23,7 +27,8 @@ export function TripsPage() {
   )
 }
 
-function TripRow({ trip, count }: { trip: Trip; count: number }) {
+function TripRow({ trip, records }: { trip: Trip; records: Transaction[] }) {
+  const { rm } = useLedger()
   const [mode, setMode] = useState<'view' | 'rename' | 'delete'>('view')
   const [name, setName] = useState(trip.name)
   const { busy, error, run } = useAction()
@@ -46,7 +51,10 @@ function TripRow({ trip, count }: { trip: Trip; count: number }) {
         </form>
       ) : (
         <>
-          <p>{trip.name}<small>{count} 笔支出</small></p>
+          <p>
+            <Link to={`/trips/${trip.id}`}>{trip.name}</Link>
+            <small>{records.filter((t) => t.type === 'expense').length} 笔支出，共 {rm(summarize(records).expenseSen)}</small>
+          </p>
           {mode === 'delete' ? (
             <>
               <p className="muted">只删除名称，支出不会删除。</p>

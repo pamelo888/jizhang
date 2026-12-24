@@ -16,6 +16,9 @@ export function timeLabel(time: number): string {
   return `${dayLabel(todayInMalaysia(time))} ${clock}`
 }
 
+/** `2027-01` → `2027年1月`。 */
+export const monthLabel = (month: string) => `${month.slice(0, 4)}年${Number(month.slice(5))}月`
+
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
 
 /** `2027-01-10` → `今天`、`1月9日 星期六`，不是今年时加上年份。 */

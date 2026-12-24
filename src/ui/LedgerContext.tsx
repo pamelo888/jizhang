@@ -4,8 +4,11 @@ import { db } from '../db/db'
 import type { Account, Budget, BudgetCycle, Category, DriveLink, Person, Settings, Transaction, Trip } from '../db/types'
 import { accountBalances } from '../domain/ledger'
 import { formatRM, formatSen } from '../domain/money'
+import { useToday } from './useToday'
 
 export interface Ledger {
+  /** 日期一变，用到账本的画面都会重新计算「今天」「本月」和预算周期。 */
+  today: string
   accounts: Account[]
   activeAccounts: Account[]
   accountById: Map<string, Account>
@@ -37,6 +40,7 @@ const byId = <T extends { id: string }>(items: T[]) => new Map(items.map((item) 
 
 /** 整本账一次读进来，数据一变（包括其他标签页改的）就自动更新。 */
 export function LedgerProvider({ children }: { children: ReactNode }) {
+  const today = useToday()
   const loaded = useLiveQuery(async () => {
     try {
       return await db.transaction('r', db.tables, async () => ({
@@ -62,6 +66,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     const hide = settings.hideAmounts
     return {
       ...loaded,
+      today,
       activeAccounts: accounts.filter((a) => a.archivedAt === null),
       accountById: byId(accounts),
       categoryById: byId(categories),
@@ -73,18 +78,18 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       rm: (sen) => (hide ? '••••' : formatRM(sen)),
       amount: (sen) => (hide ? '••••' : formatSen(sen)),
     }
-  }, [loaded])
+  }, [loaded, today])
 
   if (loaded === 'failed') {
     return (
       <div className="blocked" role="alert">
         <h1>打不开账本</h1>
-        <p>请确认没有使用无痕模式，并且手机还有空间，然后重新打开。</p>
+        <p>请先重新打开一次。还是不行的话，请确认没有使用无痕模式，并且手机还有空间。</p>
         <button type="button" onClick={() => location.reload()}>重新打开</button>
       </div>
     )
   }
-  if (!ledger) return null
+  if (!ledger) return <p className="opening" role="status">正在打开账本…</p>
   return <LedgerContext value={ledger}>{children}</LedgerContext>
 }
 

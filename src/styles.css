@@ -92,6 +92,10 @@ main { max-width: 720px; margin: 0 auto; padding: 12px 20px 32px; }
 }
 .blocked { display: grid; gap: 12px; justify-items: start; max-width: 480px; margin: 15vh auto; padding: 0 24px; }
 
+/* 通常一闪就过，等久了才显示。 */
+.opening { margin: 30vh 0; text-align: center; opacity: 0; animation: appear 0s 1s forwards; }
+@keyframes appear { to { opacity: 1; } }
+
 .page-header { display: flex; align-items: center; gap: 4px; min-height: 48px; margin-bottom: 8px; }
 .page-header h1 { flex: 1; overflow-wrap: anywhere; }
 .header-actions { display: flex; margin-right: -12px; }

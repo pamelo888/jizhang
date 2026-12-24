@@ -19,7 +19,7 @@ export function DebtsPage() {
     <Page title="欠款清单" back="/" action={
       <Link className="icon-button" to="/new?type=debt" aria-label="记一笔欠款"><Icon name="plus" /></Link>
     }>
-      {open.length === 0 && <p className="empty">没有未结清的欠款。</p>}
+      {open.length === 0 && <p className="empty">没有未结清的欠款。<br />帮朋友付了钱，或向朋友借了钱，点右上角的 ＋ 记下来。</p>}
       <DebtSection title="朋友欠我" total={rm(owedToMeSen)} debts={open.filter((d) => d.owedToMe)} />
       <DebtSection title="我欠朋友" total={rm(iOweSen)} debts={open.filter((d) => !d.owedToMe)} />
       {open.length > 0 && <p className="muted debts-tip">点开一笔，就可以记还款。</p>}

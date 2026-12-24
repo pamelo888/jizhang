@@ -164,6 +164,8 @@ describe('朋友帮我付', () => {
     await updateEntry(db, 'e', spend({ payerName: '小美' }), NOW)
     await updateEntry(db, 'e', spend(), NOW)
     expect(await row()).toEqual([6000, 5000, 7000, 18000, 0, 0])
+    // 这时导出的备份，仍要能恢复。
+    await restoreBackup(db, await readBackup((await createBackup(db, 'test', NOW)).text))
     // 已经不是欠款，旧还款不能再恢复。
     await expect(restoreTransaction(db, 'r', NOW)).rejects.toThrow('不是欠款')
   })

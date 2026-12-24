@@ -1,10 +1,13 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
+import { setForgiven } from '../actions/debts'
 import { restoreTransaction, trashTransaction } from '../actions/transactions'
 import { FormError, Page } from '../components/Page'
 import { RecordRow, SignedAmount } from '../components/RecordRow'
 import { db } from '../db/db'
 import type { Transaction, TransactionType } from '../db/types'
+import { todayInMalaysia } from '../domain/date'
+import { debtsOf, repaysOf } from '../domain/debts'
 import { refundsOf, sumSen } from '../domain/ledger'
 import { describe } from '../ui/describe'
 import { useLedger } from '../ui/LedgerContext'
@@ -15,14 +18,21 @@ import { useAction, useToast } from '../ui/Toast'
 
 const TITLES: Partial<Record<TransactionType, string>> = {
   expense: '支出', income: '收入', transfer: '转账', refund: '退款', adjustment: '余额调整',
+  lend: '朋友欠我', borrow: '我欠朋友', repay: '还款',
 }
 
+/** 换到另一笔记录时重新开始，不留下上一笔的「确认删除」和错误提示。 */
 export function RecordPage() {
   const { id } = useParams()
+  return <RecordDetails key={id} id={id} />
+}
+
+function RecordDetails({ id }: { id: string | undefined }) {
   const ledger = useLedger()
   const { busy, error, run } = useAction()
   const toast = useToast()
   const goBack = useGoBack('/records')
+  const [confirming, setConfirming] = useState(false)
   const tx = ledger.transactions.find((t) => t.id === id)
 
   if (!tx) return <Page title="记录" back="/records"><p className="empty">这笔记录已经不在了。</p></Page>
@@ -30,7 +40,16 @@ export function RecordPage() {
 
   const refunds = refundsOf(ledger.transactions, tx.id)
   const refundLeft = tx.type === 'expense' ? tx.amountSen - sumSen(refunds) : 0
+  const debt = debtsOf([tx, ...repaysOf(ledger.transactions, tx.id)], todayInMalaysia())[0]
+  const repays = repaysOf(ledger.transactions, tx.id)
+  const billId = tx.type === 'expense' ? tx.id : tx.splitExpenseId
+  const samePayment = billId === null ? [] : ledger.transactions.filter(
+    (t) => t.id !== tx.id && (t.id === billId || t.splitExpenseId === billId))
   const remove = async () => {
+    if (samePayment.length > 0 && !confirming) {
+      setConfirming(true)
+      return
+    }
     if (await run(() => trashTransaction(db, tx.id))) {
       toast({ text: '已移到回收站', action: { label: '撤销', run: () => restoreTransaction(db, tx.id) } })
       goBack()
@@ -65,18 +84,54 @@ export function RecordPage() {
         </section>
       )}
 
+      {debt && (
+        <section>
+          <div className="section-title">
+            <h2>还款</h2>
+            <span className="muted">
+              {tx.forgivenAt !== null ? '不用还了' : debt.leftSen === 0 ? '已还清' : `已还 ${ledger.rm(debt.paidSen)}，还剩 ${ledger.rm(debt.leftSen)}`}
+            </span>
+          </div>
+          {repays.length > 0 && (
+            <div className="panel">{repays.map((r) => <RecordRow key={r.id} tx={r} showDate={dayLabel(r.date)} />)}</div>
+          )}
+          <div className="button-row record-actions">
+            {debt.leftSen > 0 && (
+              <>
+                <Link className="button primary" to={`/records/${tx.id}/repay`}>记还款</Link>
+                <button type="button" disabled={busy} onClick={() => void run(() => setForgiven(db, tx.id, true))}>不用还了</button>
+              </>
+            )}
+            {tx.forgivenAt !== null && (
+              <button type="button" disabled={busy} onClick={() => void run(() => setForgiven(db, tx.id, false))}>撤销「不用还了」</button>
+            )}
+          </div>
+          {tx.forgivenAt !== null && (
+            <p className="muted">账户余额和统计都没有变。{tx.type === 'expense' && '这笔仍算你的支出，不想算的话，删除它就行。'}</p>
+          )}
+        </section>
+      )}
+
+      {samePayment.length > 0 && (
+        <section>
+          <div className="section-title"><h2>同一次付款</h2></div>
+          <div className="panel">{samePayment.map((t) => <RecordRow key={t.id} tx={t} />)}</div>
+        </section>
+      )}
+
       <FormError text={error} />
+      {confirming && <p className="hint-box" role="note">只会删除这一笔。同一次付款的另外 {samePayment.length} 笔会留着。</p>}
       <div className="button-row record-actions">
-        {tx.type !== 'adjustment' && <Link className="button primary" to={`/records/${tx.id}/edit`}>修改</Link>}
+        {tx.type !== 'adjustment' && <Link className={debt ? 'button' : 'button primary'} to={`/records/${tx.id}/edit`}>修改</Link>}
         {refundLeft > 0 && <Link className="button" to={`/records/${tx.id}/refund`}>记退款</Link>}
-        <button type="button" className="danger-text" disabled={busy} onClick={() => void remove()}>删除</button>
+        <button type="button" className="danger-text" disabled={busy} onClick={() => void remove()}>{confirming ? '确认删除' : '删除'}</button>
       </div>
       {tx.type === 'adjustment' && <p className="muted">余额调整不能修改。数字不对的话，删除后重新对账。</p>}
     </Page>
   )
 
   function fieldsOf(record: Transaction): [string, ReactNode][] {
-    const { accountById, categoryById, tripById, transactionById, transactions, rm } = ledger
+    const { accountById, categoryById, tripById, personById, transactionById, transactions, rm } = ledger
     const name = (accountId: string | null) => {
       const account = accountId ? accountById.get(accountId) : undefined
       return account && `${account.name}${account.archivedAt !== null ? '（已归档）' : ''}`
@@ -92,10 +147,17 @@ export function RecordPage() {
         rows.push(['原来的支出', (
           <Link to={`/records/${original.id}`}>{describe(original, ledger).title} {rm(original.amountSen)}</Link>
         )])
+      } else if (record.type === 'repay') {
+        const original = transactionById.get(record.originalTransactionId!)!
+        const person = personById.get(original.personId!)!.name
+        rows.push(['原来的欠款', (
+          <Link to={`/records/${original.id}`}>{original.type === 'lend' ? `${person}欠我` : `我欠${person}`} {rm(original.amountSen)}</Link>
+        )])
       } else if (record.categoryId) {
         rows.push(['分类', categoryById.get(record.categoryId)?.name])
       }
-      rows.push(['账户', name(record.accountId)])
+      if (record.personId) rows.push([record.type === 'expense' ? '谁帮我付' : '朋友', personById.get(record.personId)!.name])
+      if (record.accountId) rows.push(['账户', name(record.accountId)])
     }
     rows.push(['日期', dayLabel(record.date)])
     if (record.isOuting) rows.push(['出去玩', (record.tripId && tripById.get(record.tripId)?.name) || '是'])

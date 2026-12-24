@@ -60,7 +60,7 @@ function ReconcileForm({ account }: { account: Account }) {
         {confirming && difference !== 0 && (
           <div className="hint-box" role="note">
             <p><strong>{differenceText}</strong></p>
-            <p>先想一想：有没有漏记的支出，或忘了记朋友的钱？可以<Link to="/new">先去补记</Link>，再回来对账。</p>
+            <p>先想一想：有没有漏记的支出，或忘了记朋友的钱？可以先<Link to="/new">补记支出</Link>或<Link to="/new?type=debt">补记欠款</Link>，再回来对账。</p>
             <p>想不起来就确认调整。这笔差额不会算进收入或支出。</p>
           </div>
         )}

@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { db } from '../db/db'
-import type { Account, Category, DriveLink, Settings, Transaction, Trip } from '../db/types'
+import type { Account, Category, DriveLink, Person, Settings, Transaction, Trip } from '../db/types'
 import { accountBalances } from '../domain/ledger'
 import { formatRM, formatSen } from '../domain/money'
 
@@ -19,6 +19,8 @@ export interface Ledger {
   transactionById: Map<string, Transaction>
   trips: Trip[]
   tripById: Map<string, Trip>
+  people: Person[]
+  personById: Map<string, Person>
   balances: Map<string, number>
   settings: Settings
   drive: DriveLink | null
@@ -40,6 +42,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         categories: await db.categories.orderBy('sortOrder').toArray(),
         allTransactions: await db.transactions.toArray(),
         trips: await db.trips.toArray(),
+        people: await db.people.toArray(),
         settings: (await db.settings.get('main'))!,
         drive: (await db.drive.get('drive')) ?? null,
       }))
@@ -51,7 +54,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
 
   const ledger = useMemo((): Ledger | null => {
     if (!loaded || loaded === 'failed') return null
-    const { accounts, categories, allTransactions, trips, settings } = loaded
+    const { accounts, categories, allTransactions, trips, people, settings } = loaded
     const hide = settings.hideAmounts
     return {
       ...loaded,
@@ -61,6 +64,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       transactions: allTransactions.filter((t) => t.deletedAt === null),
       transactionById: byId(allTransactions),
       tripById: byId(trips),
+      personById: byId(people),
       balances: accountBalances(accounts, allTransactions),
       rm: (sen) => (hide ? '••••' : formatRM(sen)),
       amount: (sen) => (hide ? '••••' : formatSen(sen)),

@@ -13,9 +13,11 @@ import { CategoriesPage, CategoryEditPage } from './pages/CategoriesPage'
 import { BudgetPage, StatsPage } from './pages/ComingPages'
 import { AlbumPage } from './pages/AlbumPage'
 import { AccountsPage } from './pages/AccountsPage'
-import { EditRecordPage, NewRecordPage, NewRefundPage } from './pages/entry/EntryPages'
+import { EditRecordPage, NewRecordPage, NewRefundPage, NewRepayPage } from './pages/entry/EntryPages'
+import { DebtsPage } from './pages/DebtsPage'
 import { DrivePage } from './pages/DrivePage'
 import { HomePage } from './pages/HomePage'
+import { PeoplePage } from './pages/PeoplePage'
 import { PhotoPage } from './pages/PhotoPage'
 import { ReconcilePage } from './pages/ReconcilePage'
 import { RecordPage } from './pages/RecordPage'
@@ -63,7 +65,7 @@ function Shell() {
   if (!hasLedger) return <main><SetupPage /></main>
   if (launchToEntry) return <Navigate to="/new" replace state={{ launched: true }} />
 
-  const onForm = pathname === '/new' || /\/(edit|refund|reconcile)$/.test(pathname)
+  const onForm = pathname === '/new' || /\/(edit|refund|repay|reconcile)$/.test(pathname)
   return (
     <div className={onForm ? 'app on-form' : 'app'}>
       <Navigation />
@@ -75,6 +77,9 @@ function Shell() {
           <Route path="/records/:id" element={<RecordPage />} />
           <Route path="/records/:id/edit" element={<EditRecordPage />} />
           <Route path="/records/:id/refund" element={<NewRefundPage />} />
+          <Route path="/records/:id/repay" element={<NewRepayPage />} />
+          <Route path="/debts" element={<DebtsPage />} />
+          <Route path="/people" element={<PeoplePage />} />
           <Route path="/records/:id/photos/:photoId" element={<PhotoPage />} />
           <Route path="/album" element={<AlbumPage />} />
           <Route path="/new" element={<NewRecordPage />} />

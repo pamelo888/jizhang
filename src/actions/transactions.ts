@@ -1,10 +1,12 @@
 import type { LedgerDB } from '../db/db'
 import type { Transaction } from '../db/types'
 import { checkRecordDate } from '../domain/date'
+import { isDebt } from '../domain/debts'
 import { sumSen } from '../domain/ledger'
 import { formatRM, MAX_AMOUNT_SEN } from '../domain/money'
 import { addPhotos, deletePhotos, MAX_PHOTOS, type NewPhoto } from '../photos/photos'
 import { cleanName, ledgerWrite, rule } from './core'
+import { findOrCreatePerson } from './people'
 
 export const TRASH_DAYS = 30
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -13,6 +15,7 @@ export interface EntryInput {
   type: 'expense' | 'income'
   amountSen: number
   date: string
+  /** 朋友帮我付时不使用。 */
   accountId: string
   categoryId: string
   isOuting: boolean
@@ -23,6 +26,14 @@ export interface EntryInput {
   photoIds?: string[]
   /** `photoIds` 里还没存进数据库的照片。 */
   newPhotos?: NewPhoto[]
+  /** 帮我付这笔支出的朋友。填了就不动账户，并算成我欠朋友。 */
+  payerName?: string
+}
+
+/** 账单里朋友的份。 */
+export interface ShareInput {
+  personName: string
+  amountSen: number
 }
 
 export async function checkAccountActive(db: LedgerDB, accountId: string | null) {
@@ -69,6 +80,37 @@ export async function getEditable(db: LedgerDB, id: string, type: Transaction['t
 const refundsFor = (db: LedgerDB, expenseId: string) =>
   db.transactions.where('originalTransactionId').equals(expenseId).filter((t) => t.type === 'refund')
 
+/** 某笔欠款的有效还款。 */
+export const repaysFor = (db: LedgerDB, debtId: string) =>
+  db.transactions.where('originalTransactionId').equals(debtId).filter((t) => t.type === 'repay' && t.deletedAt === null)
+
+/** 检查还款仍符合原欠款：欠款有效、不早于欠款、总和不超过欠款。 */
+export async function checkRepayFits(
+  db: LedgerDB, repay: Pick<Transaction, 'id' | 'amountSen' | 'date' | 'originalTransactionId'>,
+) {
+  const debt = await db.transactions.get(repay.originalTransactionId!)
+  rule(debt && debt.deletedAt === null, '原来的欠款在回收站里，要先恢复它')
+  rule(isDebt(debt), '这笔记录不是欠款')
+  rule(debt.forgivenAt === null, '这笔欠款已经「不用还了」，要先撤销')
+  rule(repay.date >= debt.date, '还款日期不能早于欠款日期')
+  const others = await repaysFor(db, debt.id).filter((t) => t.id !== repay.id).toArray()
+  const left = debt.amountSen - sumSen(others)
+  rule(left > 0, '这笔欠款已经还清了')
+  rule(repay.amountSen <= left, `最多还能还 ${formatRM(left)}`)
+}
+
+/** 欠款有还款时，不能改到和还款对不上。 */
+export async function checkDebtAgainstRepays(
+  db: LedgerDB, before: Transaction, after: Pick<Transaction, 'amountSen' | 'date' | 'personId'>,
+) {
+  const repays = await repaysFor(db, before.id).toArray()
+  if (repays.length === 0) return
+  const paid = sumSen(repays)
+  rule(after.personId === before.personId, '已经还过钱，不能换人或改付款方式，要先删除还款')
+  rule(after.amountSen >= paid, `已经还了 ${formatRM(paid)}，金额不能改到比它低`)
+  rule(repays.every((t) => t.date >= after.date), '日期不能晚于还款日期')
+}
+
 /** 检查退款仍符合原支出：原支出有效、不早于原支出、总和不超过原金额。 */
 export async function checkRefundFits(
   db: LedgerDB, refund: Pick<Transaction, 'id' | 'amountSen' | 'date' | 'originalTransactionId'>,
@@ -82,17 +124,21 @@ export async function checkRefundFits(
   rule(refund.amountSen <= left, `最多还能退 ${formatRM(left)}`)
 }
 
-/** 检查输入，存好出行和照片，返回要写入的字段。`before` 是修改前的记录。 */
+/** 检查输入，存好朋友、出行和照片，返回要写入的字段。`before` 是修改前的记录。 */
 async function checkEntry(db: LedgerDB, input: EntryInput, now: number, before?: Transaction) {
   const note = checkBasics(input, now)
 
+  const paidByFriend = input.type === 'expense' && (input.payerName ?? '').trim() !== ''
+  const accountId = paidByFriend ? null : input.accountId
   const balanceChanged =
-    !before || before.amountSen !== input.amountSen || before.date !== input.date || before.accountId !== input.accountId
+    !before || before.amountSen !== input.amountSen || before.date !== input.date || before.accountId !== accountId
   if (balanceChanged) {
-    await checkAccountActive(db, input.accountId)
+    await checkAccountActive(db, accountId)
     if (before) await checkAccountActive(db, before.accountId)
   }
+  const personId = paidByFriend ? await findOrCreatePerson(db, input.payerName!, now) : null
   if (before) {
+    await checkDebtAgainstRepays(db, before, { ...input, personId })
     const refunds = await refundsFor(db, before.id).filter((t) => t.deletedAt === null).toArray()
     const refunded = sumSen(refunds)
     rule(input.amountSen >= refunded, `已经退了 ${formatRM(refunded)}，金额不能改到比它低`)
@@ -116,8 +162,8 @@ async function checkEntry(db: LedgerDB, input: EntryInput, now: number, before?:
   await deletePhotos(db, (before?.photoIds ?? []).filter((id) => !photoIds.includes(id)))
 
   return {
-    amountSen: input.amountSen, date: input.date, accountId: input.accountId, categoryId: category.id,
-    isOuting, tripId, note, photoIds, updatedAt: now,
+    amountSen: input.amountSen, date: input.date, accountId, categoryId: category.id,
+    personId, forgivenAt: personId !== null && personId === before?.personId ? before.forgivenAt : null, isOuting, tripId, note, photoIds, updatedAt: now,
   }
 }
 
@@ -125,14 +171,46 @@ async function checkEntry(db: LedgerDB, input: EntryInput, now: number, before?:
 export function createEntry(db: LedgerDB, id: string, input: EntryInput, now = Date.now()): Promise<void> {
   return ledgerWrite(db, now, async () => {
     if (await db.transactions.get(id)) return
-    const fields = await checkEntry(db, input, now)
-    await db.transactions.add({
-      ...NO_LINKS, id, type: input.type, ...fields, createdAt: now,
-    })
-    await db.settings.update('main', input.type === 'expense'
-      ? { lastExpenseAccountId: input.accountId }
-      : { lastIncomeAccountId: input.accountId })
+    await addEntry(db, id, input, now)
   })
+}
+
+/** 付了整张账单，其中有朋友的份：自己的份记支出，每位朋友各记一笔「朋友欠我」。 */
+export function createSplitEntry(
+  db: LedgerDB, id: string, bill: EntryInput, shares: ShareInput[], now = Date.now(),
+): Promise<void> {
+  return ledgerWrite(db, now, async () => {
+    if (await db.transactions.get(id)) return
+    const note = checkBasics(bill, now)
+    rule(bill.type === 'expense' && !bill.payerName?.trim(), '自己付的支出才能分给朋友')
+    rule(shares.length > 0, '请填写朋友的份')
+    rule(shares.every((s) => Number.isInteger(s.amountSen) && s.amountSen > 0), '朋友的份必须大于 0')
+    const theirs = sumSen(shares)
+    rule(theirs < bill.amountSen, '朋友的份加起来要小于账单。整张都是朋友的，请改用「欠款」来记')
+
+    await addEntry(db, id, { ...bill, amountSen: bill.amountSen - theirs }, now)
+    const seen = new Set<string>()
+    for (const [index, share] of shares.entries()) {
+      const personId = await findOrCreatePerson(db, share.personName, now)
+      rule(!seen.has(personId), `「${share.personName.trim()}」填了两次，请合成一份`)
+      seen.add(personId)
+      await db.transactions.add({
+        ...NO_LINKS, id: crypto.randomUUID(), type: 'lend', amountSen: share.amountSen, date: bill.date,
+        accountId: bill.accountId, personId, splitExpenseId: id, note, createdAt: now + index + 1, updatedAt: now,
+      })
+    }
+  })
+}
+
+async function addEntry(db: LedgerDB, id: string, input: EntryInput, now: number) {
+  const fields = await checkEntry(db, input, now)
+  await db.transactions.add({
+    ...NO_LINKS, id, type: input.type, ...fields, createdAt: now,
+  })
+  if (fields.accountId === null) return
+  await db.settings.update('main', input.type === 'expense'
+    ? { lastExpenseAccountId: fields.accountId }
+    : { lastIncomeAccountId: fields.accountId })
 }
 
 export function updateEntry(db: LedgerDB, id: string, input: EntryInput, now = Date.now()): Promise<void> {
@@ -164,6 +242,7 @@ export function trashTransaction(db: LedgerDB, id: string, now = Date.now()): Pr
     await checkAccountsActive(db, tx)
     const refunds = await refundsFor(db, id).filter((t) => t.deletedAt === null).count()
     rule(refunds === 0, '这笔支出有退款，要先删除退款')
+    rule(await repaysFor(db, id).count() === 0, '这笔欠款有还款，要先删除还款')
     for (const record of records) await db.transactions.update(record.id, { deletedAt: now, updatedAt: now })
   })
 }
@@ -176,14 +255,16 @@ export function restoreTransaction(db: LedgerDB, id: string, now = Date.now()): 
     const records = await withFee(db, tx)
     await checkAccountsActive(db, tx)
     if (tx.type === 'refund') await checkRefundFits(db, tx)
+    if (tx.type === 'repay') await checkRepayFits(db, tx)
     for (const record of records) await db.transactions.update(record.id, { deletedAt: null, updatedAt: now })
   })
 }
 
-/** 清除记录，连同它的手续费、退款和照片。 */
+/** 清除记录，连同它的手续费、退款、还款和照片。同一次付款的朋友的份留着。 */
 async function purge(db: LedgerDB, ids: string[]) {
   const records = await db.transactions.bulkGet(ids)
   await deletePhotos(db, records.flatMap((t) => t?.photoIds ?? []))
+  await db.transactions.where('splitExpenseId').anyOf(ids).modify({ splitExpenseId: null })
   await db.transactions.where('parentTransferId').anyOf(ids).delete()
   await db.transactions.where('originalTransactionId').anyOf(ids).delete()
   await db.transactions.bulkDelete(ids)

@@ -4,9 +4,11 @@ import { driveFailureToShow, markSignedIn, shouldRemindSignIn } from '../backup/
 import { daysWithoutBackup, snoozeBackup } from '../backup/backup'
 import { Icon } from '../components/Icon'
 import { Page } from '../components/Page'
+import { DebtRow } from '../components/DebtRow'
 import { RecordRow } from '../components/RecordRow'
 import { db } from '../db/db'
 import { monthOf, todayInMalaysia } from '../domain/date'
+import { debtsOf, debtTotals } from '../domain/debts'
 import { disposableTotal, monthSummary, newestFirst } from '../domain/ledger'
 import { useLedger } from '../ui/LedgerContext'
 import { dayLabel } from '../ui/text'
@@ -15,6 +17,9 @@ export function HomePage() {
   const { accounts, activeAccounts, balances, transactions, settings, drive, rm, amount } = useLedger()
   const month = monthSummary(transactions, monthOf(todayInMalaysia()))
   const recent = [...transactions].sort(newestFirst).slice(0, 5)
+  const debts = debtsOf(transactions, todayInMalaysia()).filter((d) => d.leftSen > 0)
+  const { iOweSen } = debtTotals(debts)
+  const totalSen = disposableTotal(accounts, balances)
   const hidden = settings.hideAmounts
   const now = Date.now()
   // 自动备份成功也算备份过。
@@ -35,7 +40,8 @@ export function HomePage() {
     }>
       <section className="total" aria-label="可支配总额">
         <p className="muted">可支配总额</p>
-        <p className="total-amount">{rm(disposableTotal(accounts, balances))}</p>
+        <p className="total-amount">{rm(totalSen)}</p>
+        {iOweSen > 0 && <p className="muted">{iOweSen <= totalSen ? `其中 ${rm(iOweSen)} 要还给朋友` : `还欠朋友 ${rm(iOweSen)}`}</p>}
       </section>
 
       <ul className="cards" aria-label="账户">
@@ -75,6 +81,16 @@ export function HomePage() {
             <button type="button" onClick={() => void markSignedIn(db)}>已登录</button>
           </div>
         </div>
+      )}
+
+      {debts.length > 0 && (
+        <section className="home-debts" aria-label="欠款">
+          <div className="section-title">
+            <h2>欠款</h2>
+            <Link to="/debts">{debts.length > 3 ? `查看全部 ${debts.length} 笔` : '查看清单'}</Link>
+          </div>
+          <div className="panel">{debts.slice(0, 3).map((debt) => <DebtRow key={debt.tx.id} debt={debt} />)}</div>
+        </section>
       )}
 
       <dl className="month">

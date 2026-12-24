@@ -1,4 +1,5 @@
 import * as z from 'zod/mini'
+import { isDebt } from '../domain/debts'
 import { isValidDate } from '../domain/date'
 import { MAX_AMOUNT_SEN } from '../domain/money'
 import { MAX_PHOTOS } from '../photos/photos'
@@ -75,9 +76,6 @@ const LINKS: Record<TransactionType, LinkField[][]> = {
   borrow: [['accountId', 'personId']],
   repay: [['accountId', 'originalTransactionId']],
 }
-
-const isDebt = (t: Transaction) =>
-  t.type === 'lend' || t.type === 'borrow' || (t.type === 'expense' && t.personId !== null)
 
 /** 各表之间的关系是否说得通。返回第一个问题，没问题返回 null。 */
 function findProblem(data: LedgerData): string | null {

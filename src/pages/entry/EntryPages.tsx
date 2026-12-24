@@ -1,17 +1,24 @@
 import { useState } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { Page } from '../../components/Page'
+import { todayInMalaysia } from '../../domain/date'
+import { debtsOf, isDebt, repaysOf } from '../../domain/debts'
 import { refundsOf, sumSen } from '../../domain/ledger'
 import { useLedger } from '../../ui/LedgerContext'
+import { DebtForm } from './DebtForm'
 import { useDraft } from './fields'
 import { IncomeExpenseForm } from './IncomeExpenseForm'
 import { RefundForm } from './RefundForm'
+import { RepayForm } from './RepayForm'
 import { TransferForm } from './TransferForm'
 
-const TABS = [['expense', '支出'], ['income', '收入'], ['transfer', '转账']] as const
+const TABS = [['expense', '支出'], ['income', '收入'], ['transfer', '转账'], ['debt', '欠款']] as const
 
 export function NewRecordPage() {
-  const [type, setType] = useState<(typeof TABS)[number][0]>('expense')
+  const [params] = useSearchParams()
+  const [type, setType] = useState<(typeof TABS)[number][0]>(params.get('type') === 'debt' ? 'debt' : 'expense')
+  const { transactions } = useLedger()
+  const openDebts = debtsOf(transactions, todayInMalaysia()).filter((d) => d.leftSen > 0).length
   const state = useDraft()
   const heading = (
     <div className="tabs" role="tablist" aria-label="类型">
@@ -20,9 +27,14 @@ export function NewRecordPage() {
       ))}
     </div>
   )
-  return type === 'transfer'
-    ? <TransferForm heading={heading} state={state} />
-    : <IncomeExpenseForm key={type} type={type} heading={heading} state={state} />
+  return (
+    <>
+      {openDebts > 0 && <Link className="debt-hint" to="/debts">有 {openDebts} 笔欠款未结清</Link>}
+      {type === 'transfer' ? <TransferForm heading={heading} state={state} />
+        : type === 'debt' ? <DebtForm heading={heading} state={state} />
+          : <IncomeExpenseForm key={type} type={type} heading={heading} state={state} />}
+    </>
+  )
 }
 
 export function EditRecordPage() {
@@ -43,6 +55,11 @@ export function EditRecordPage() {
       return <TransferForm editing={tx} state={state} heading={<h1>修改转账</h1>} />
     case 'refund':
       return <RefundForm expenseId={tx.originalTransactionId!} editing={tx} state={state} heading={<h1>修改退款</h1>} />
+    case 'lend':
+    case 'borrow':
+      return <DebtForm editing={tx} state={state} heading={<h1>修改欠款</h1>} />
+    case 'repay':
+      return <RepayForm debtId={tx.originalTransactionId!} editing={tx} state={state} heading={<h1>修改还款</h1>} />
     default:
       return <Missing />
   }
@@ -55,6 +72,15 @@ export function NewRefundPage() {
   const state = useDraft(undefined, original && original.amountSen - sumSen(refundsOf(transactions, original.id)))
   if (!original) return <Missing />
   return <RefundForm expenseId={original.id} state={state} heading={<h1>记退款</h1>} />
+}
+
+export function NewRepayPage() {
+  const { id } = useParams()
+  const { transactions } = useLedger()
+  const [debt] = useState(() => transactions.find((t) => t.id === id && isDebt(t) && t.forgivenAt === null))
+  const state = useDraft(undefined, debt && debt.amountSen - sumSen(repaysOf(transactions, debt.id)))
+  if (!debt) return <Missing />
+  return <RepayForm debtId={debt.id} state={state} heading={<h1>记还款</h1>} />
 }
 
 const Missing = () => <Page title="记录" back="/records"><p className="empty">这笔记录不能修改，或已经不在了。</p></Page>

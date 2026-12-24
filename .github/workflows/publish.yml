@@ -1,0 +1,51 @@
+name: 发布网站
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  publish:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: 构建测试版和正式版
+        run: |
+          ref=$(grep -v '^#' release/production-ref | tr -d '[:space:]' || true)
+          if [ -z "$ref" ]; then
+            BUILD_SHA="$GITHUB_SHA" npm run build:site
+            exit 0
+          fi
+          [[ "$ref" =~ ^[0-9a-f]{40}$ ]] || { echo "production-ref 不是完整的提交编号"; exit 1; }
+          git merge-base --is-ancestor "$ref" HEAD || { echo "production-ref 不在 main 上"; exit 1; }
+          git worktree add --detach "$RUNNER_TEMP/production" "$ref"
+          (cd "$RUNNER_TEMP/production" && npm ci && BUILD_SHA="$ref" npm run build:production)
+          BUILD_SHA="$GITHUB_SHA" npm run build:site -- --production="$RUNNER_TEMP/production/dist/production"
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: site }
+      - id: deploy
+        uses: actions/deploy-pages@v5

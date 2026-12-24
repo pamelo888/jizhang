@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>我的记账本</title>
+<meta name="claude:search" content="中文个人记账 App。记录支出、收入和账户转账，按月查看账单、分类统计、每月预算和各账户余额，可以导出和导入备份。手机尺寸优先，黄色页头，底部有导航栏。也可以叫记账本、账本、预算工具、expense tracker。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!--pwa-->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="记账本">
+<meta name="theme-color" content="#ffd23f" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#3b3008" media="(prefers-color-scheme:dark)">
+<!--/pwa-->
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#161512);--ink:light-dark(#1d1a12,#f4f0e4);--mute:light-dark(#686252,#aaa392);
+--lead:light-dark(#ffd23f,#3b3008);--lead-ink:light-dark(#1d1a12,#ffe594);--lead-mute:light-dark(#544811,#d3bf7c);
+--line:light-dark(#e8e5dc,#34322b);--soft:light-dark(#f5f3ec,#24221d);--in:light-dark(#08705f,#5cd0ba);
+--bad:light-dark(#c22f1b,#ff8d78);--btn:light-dark(#1d1a12,#ffd23f);--btn-ink:light-dark(#fff,#1d1a12);--bar:light-dark(#c9c4b4,#575345)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;min-height:44px;padding:0 14px;border-radius:12px;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--in);outline-offset:2px}
+input,select{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px;appearance:none;-webkit-appearance:none}
+.wrap{max-width:720px;margin:auto;padding-inline:max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right))}
+header{background:var(--lead);color:var(--lead-ink);padding-top:env(safe-area-inset-top)}
+.month{display:flex;align-items:center;justify-content:space-between;padding-top:10px;margin-inline:-12px}
+.month button{font-size:22px;min-width:48px}.month h1{font-size:18px;margin:0;font-weight:600}
+.num{font-variant-numeric:tabular-nums}
+#hero{padding-bottom:24px}
+#hero .cap{color:var(--lead-mute);font-size:15px}
+#hero .big{font-size:clamp(40px,12vw,56px);line-height:1.1;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere}
+#hero .two{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:10px}
+.meter{height:10px;border-radius:5px;background:color-mix(in srgb,currentColor 14%,transparent);overflow:hidden;margin:6px 0}
+.meter i{display:block;height:100%;border-radius:5px;background:currentColor}.meter.over i{background:var(--bad)}
+main{padding-top:20px;padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+h2{font-size:20px;margin:28px 0 8px;line-height:1.3}main h2:first-child{margin-top:0}
+.day{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;padding:14px 0 4px;border-bottom:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 0;border-radius:0;min-height:60px}
+.row .t{flex:1}.row b{font-weight:600;white-space:nowrap}.row small{display:block;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.dot{flex:none;width:40px;height:40px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:600}
+.in{color:var(--in)}.bad{color:var(--bad)}.mute{color:var(--mute)}
+.empty{text-align:center;padding:44px 12px;color:var(--mute)}.empty strong{display:block;color:var(--ink);font-size:20px;margin-bottom:4px}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:2}
+nav div{max-width:720px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:center}
+nav button{min-height:62px;padding:0;color:var(--mute);border-radius:0;font-size:15px}
+nav button[aria-current=page]{color:var(--ink);font-weight:700;box-shadow:inset 0 3px var(--ink)}
+nav #add{justify-self:center;width:54px;min-height:54px;border-radius:50%;background:var(--btn);color:var(--btn-ink);display:grid;place-items:center}
+#months{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;height:190px}
+#months button{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:100%;padding:0;font-size:13px;color:var(--mute);border-radius:6px}
+#months i{display:block;background:var(--bar);border-radius:4px 4px 0 0;margin:3px auto;width:min(36px,70%);min-height:2px}
+#months [aria-pressed=true]{color:var(--ink);font-weight:600}#months [aria-pressed=true] i{background:var(--ink)}
+.cat{padding:9px 0}.cat p{display:flex;justify-content:space-between;gap:10px;margin:0}
+.edit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 52px;gap:8px;margin:8px 0;align-items:center}
+.edit.b{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.edit.c{grid-template-columns:minmax(0,1fr) 52px}
+.edit button{padding:0}
+.btn{background:var(--soft);font-weight:600}.btn.main{background:var(--btn);color:var(--btn-ink)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+#note{background:var(--soft);padding:12px 14px;border-radius:12px;margin:0 0 18px}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:94dvh;overflow:auto;border-radius:22px 22px 0 0;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+@media(min-width:700px){dialog{margin:auto;border-radius:22px}}
+form{padding:16px 18px calc(18px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.top h2{margin:0}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--soft);border-radius:14px;padding:4px}
+.seg button[aria-pressed=true]{background:var(--lead);color:var(--lead-ink);font-weight:700}
+label{display:block;font-size:14px;color:var(--mute);margin-top:12px}label input,label select{color:var(--ink);font-size:16px;margin-top:4px}
+#amt{font-size:36px;font-weight:700;min-height:66px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;margin-top:14px}
+.chips button{background:var(--soft);padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chips [aria-pressed=true]{background:var(--btn);color:var(--btn-ink);font-weight:600}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+#err{color:var(--bad);min-height:24px;margin:8px 0 0}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(80px + env(safe-area-inset-bottom));max-width:520px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:4px 6px 4px 16px;min-height:52px;display:flex;align-items:center;justify-content:space-between;z-index:3}
+#toast button{font-weight:700;text-decoration:underline}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="month"><button id="prev" aria-label="上个月">‹</button><h1 id="mon"></h1><button id="next" aria-label="下个月">›</button></div>
+<div id="hero"></div></div></header>
+<main class="wrap"><p id="note" role="status" hidden></p><div id="view"></div></main>
+<nav aria-label="主导航"><div>
+<button data-tab="list">账单</button><button data-tab="stat">统计</button>
+<button id="add" aria-label="记一笔"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
+<button data-tab="budget">预算</button><button data-tab="me">我的</button></div></nav>
+<dialog id="dlg" aria-labelledby="dt"><form id="form" novalidate>
+<div class="top"><h2 id="dt">记一笔</h2><button type="button" id="close">取消</button></div>
+<div class="seg" id="kinds"><button type="button" data-kind="out">支出</button><button type="button" data-kind="in">收入</button><button type="button" data-kind="move">转账</button></div>
+<label>金额（元）<input id="amt" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
+<div class="chips" id="cats" role="group" aria-label="分类"></div>
+<div class="g2"><label><span id="accl">账户</span><select id="acc"></select></label><label id="tol">转入账户<select id="to"></select></label><label id="datel">日期<input id="date" type="date"></label></div>
+<label>备注（可不填）<input id="memo" maxlength="100" autocomplete="off"></label>
+<p id="err" role="alert"></p>
+<div class="acts"><button type="button" class="btn bad" id="del">删除</button><button class="btn main" style="flex:1">保存</button></div>
+</form></dialog>
+<input id="file" type="file" accept=".json,application/json" hidden>
+<div id="toast" role="status" hidden><span></span><button type="button">撤销</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),pad=n=>String(n).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=()=>{const d=new Date;return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const shift=(m,n)=>{const[y,k]=m.split('-').map(Number),d=new Date(y,k-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const yuan=c=>(c<0?'-':'')+'¥'+(Math.abs(c)/100).toLocaleString('zh-CN',{minimumFractionDigits:c%100?2:0,maximumFractionDigits:2});
+const plain=c=>c?String(c/100):'';
+const cents=s=>{s=String(s).trim().replace(/[,，¥￥\s]/g,'').replace('。','.');return /^-?(\d+\.?\d{0,2}|\.\d{1,2})$/.test(s)&&Math.abs(+s)<1e9?Math.round(+s*100):NaN};
+const DEF={accounts:[['wx','微信'],['ali','支付宝'],['bank','银行卡'],['cash','现金']].map(([id,name])=>({id,name,open:0})),
+cats:[...['餐饮','交通','购物','住房','娱乐','医疗','学习','人情','其他'].map((name,i)=>({id:'o'+i,name,type:'out'})),...['工资','奖金','理财','其他收入'].map((name,i)=>({id:'i'+i,name,type:'in'}))],budget:{}};
+const clone=x=>JSON.parse(JSON.stringify(x));
+let tx={},set=clone(DEF),tab='list',month=today().slice(0,7),draft=null,ready=false,store,mode='',installer=null,toastT,undo;
+
+/* ---------- 存储：手机本地，或 Claude 页面里的云端 ---------- */
+const KEY='jizhang.v1';
+const local={
+ async start(){let raw=null;try{raw=localStorage.getItem(KEY)}catch{note('这个浏览器不允许保存数据，请关闭无痕模式后重新打开。');return}
+  if(raw){try{const d=JSON.parse(raw);tx=d.tx||{};set={...clone(DEF),...d.set}}catch{note('已有账本读取失败。为避免覆盖，暂时不能记账。');return}}
+  ready=true;render();
+  addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){const d=JSON.parse(e.newValue);tx=d.tx;set=d.set;render()}})},
+ write(){localStorage.setItem(KEY,JSON.stringify({tx,set}));navigator.storage?.persist?.().catch(()=>{})},
+ async saveTx(){this.write()},async saveSet(){this.write()}};
+function cloud(db,id){
+ const months=db.collection('data/users/'+id+'/lists/tx'),conf=db.doc('data/users/'+id+'/settings'),known=new Set;
+ let q=Promise.resolve(),a=false,b=false;
+ const run=f=>{const p=q.then(f);q=p.catch(()=>{});return p};
+ const put=(m,items)=>known.has(m)?months.doc(m).update({items}):months.doc(m).set({items}).then(()=>known.add(m));
+ return{start(){
+  const slow=setTimeout(()=>note('暂时连不上云端账本，正在重试…'),10000);
+  const ok=()=>{if(a&&b&&!ready){ready=true;clearTimeout(slow);note('')}render()};
+  const bad=()=>{clearTimeout(slow);ready=false;note('云端账本连接已断开，请重新打开页面。')};
+  months.onSnapshot(s=>{const all={};s.docs.forEach(d=>{known.add(d.id);for(const[k,v]of Object.entries(d.data().items||{}))if(v)all[k]=v});tx=all;if(!s.metadata.fromCache)a=true;ok()},bad);
+  conf.onSnapshot(s=>{if(s.exists)set={...clone(DEF),...clone(s.data())};if(!s.metadata.fromCache)b=true;ok()},bad)},
+ saveTx(ch){return run(async()=>{const by={};for(const[id,old,now]of ch){if(old&&(!now||old.date.slice(0,7)!==now.date.slice(0,7)))(by[old.date.slice(0,7)]??={})[id]=null;if(now)(by[now.date.slice(0,7)]??={})[id]=now}
+  for(const m of Object.keys(by).sort((x,y)=>Object.values(by[y]).some(Boolean)-Object.values(by[x]).some(Boolean)))await put(m,by[m])})},
+ saveSet(){const v=clone(set);return run(()=>conf.set(v))}}}
+const failed=()=>toast('保存失败，这次改动可能没有存下来');
+async function change(ch){for(const[id,,now]of ch)now?tx[id]=now:delete tx[id];render();try{await store.saveTx(ch);return true}catch{failed();return false}}
+async function saveSet(){try{await store.saveSet()}catch{failed()}}
+
+/* ---------- 计算 ---------- */
+const cat=id=>set.cats.find(c=>c.id===id)?.name||'未分类',acc=id=>set.accounts.find(a=>a.id===id)?.name||'未知账户';
+const inMonth=m=>Object.values(tx).filter(t=>t.date.startsWith(m));
+const sum=(l,k)=>l.reduce((s,t)=>s+(t.kind===k?t.amt:0),0);
+const spent=l=>{const r={};l.forEach(t=>{if(t.kind==='out')r[t.cat]=(r[t.cat]||0)+t.amt});return r};
+const balances=()=>{const r=Object.fromEntries(set.accounts.map(a=>[a.id,a.open||0]));for(const t of Object.values(tx)){r[t.acc]=(r[t.acc]||0)+(t.kind==='in'?t.amt:-t.amt);if(t.kind==='move')r[t.to]=(r[t.to]||0)+t.amt}return r};
+const meter=(v,max)=>`<div class="meter ${v>max?'over':''}"><i style="width:${max?Math.min(100,v/max*100):0}%"></i></div>`;
+
+/* ---------- 页面 ---------- */
+function note(s){$('note').textContent=s;$('note').hidden=!s}
+function render(){
+ const l=inMonth(month),out=sum(l,'out'),inc=sum(l,'in'),B=set.budget.total||0,me=tab==='me';
+ $('mon').textContent=me?'我的':month.replace('-',' 年 ').replace(' 0',' ')+' 月';$('prev').style.visibility=$('next').style.visibility=me?'hidden':'';
+ document.querySelectorAll('[data-tab]').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ $('add').disabled=!ready;
+ if(!ready){$('hero').innerHTML='<div class="cap">正在打开账本</div><div class="big">…</div>';$('view').innerHTML='';return}
+ const bal=balances(),total=Object.values(bal).reduce((a,b)=>a+b,0);
+ $('hero').innerHTML=me?`<div class="cap">总资产</div><div class="big num">${yuan(total)}</div>`:
+ tab==='budget'?(B?`<div class="cap">${out>B?'本月已超支':'本月还能花'}</div><div class="big num">${yuan(Math.abs(B-out))}</div>${meter(out,B)}<div class="num">已花 ${yuan(out)}，预算 ${yuan(B)}</div>`:`<div class="cap">本月已花</div><div class="big num">${yuan(out)}</div><div>填好总预算，就能看到还能花多少</div>`):
+ `<div class="cap">本月支出</div><div class="big num">${yuan(out)}</div><div class="two num"><span>收入 ${yuan(inc)}</span><span>结余 ${yuan(inc-out)}</span>${B?`<span>${out>B?'超出预算':'预算剩余'} ${yuan(Math.abs(B-out))}</span>`:''}</div>`;
+ const f=document.activeElement;if($('view').contains(f)&&f.matches('input'))return;
+ $('view').innerHTML={list:vList,stat:vStat,budget:vBudget,me:vMe}[tab](l,out,bal);
+}
+function vList(l){
+ if(!l.length)return'<div class="empty"><strong>这个月还没有账单</strong>点下面的加号，记下第一笔</div>';
+ const days={};l.forEach(t=>(days[t.date]??=[]).push(t));
+ return Object.keys(days).sort().reverse().map(d=>{const[y,m,n]=d.split('-').map(Number),o=sum(days[d],'out');
+ return`<div class="day"><span>${m} 月 ${n} 日 周${'日一二三四五六'[new Date(y,m-1,n).getDay()]}</span><span class="num">${o?'支出 '+yuan(o):''}</span></div>`+days[d].sort((a,b)=>b.at-a.at).map(t=>{const name=t.kind==='move'?'转账':cat(t.cat),sub=(t.kind==='move'?acc(t.acc)+' 转到 '+acc(t.to):acc(t.acc))+(t.memo?'，'+t.memo:'');
+ return`<button class="row" data-id="${esc(t.id)}"><span class="dot" aria-hidden="true">${esc([...name][0]||'')}</span><span class="t">${esc(name)}<small>${esc(sub)}</small></span><b class="num ${t.kind==='in'?'in':''}">${t.kind==='in'?'+':t.kind==='out'?'-':''}${yuan(t.amt)}</b></button>`}).join('')}).join('')}
+function vStat(l,out){
+ const ms=[5,4,3,2,1,0].map(n=>shift(month,-n)),v=ms.map(m=>sum(inMonth(m),'out')),mx=Math.max(...v,1),s=Object.entries(spent(l)).sort((a,b)=>b[1]-a[1]);
+ const short=c=>c>=1e6?(c/1e6).toFixed(1)+'万':Math.round(c/100);
+ return`<h2>近六个月支出</h2><div id="months">${ms.map((m,i)=>`<button data-month="${m}" aria-pressed="${m===month}" title="${m}：${yuan(v[i])}" aria-label="${m} 支出 ${yuan(v[i])}"><span class="num">${short(v[i])}</span><i style="height:${v[i]/mx*130}px"></i><span>${+m.slice(5)}月</span></button>`).join('')}</div>
+ <h2>钱花在哪</h2>${s.length?s.map(([c,a])=>`<div class="cat"><p><span>${esc(cat(c))}</span><span class="num"><b>${yuan(a)}</b> <span class="mute">${Math.round(a/out*100)}%</span></span></p><div class="meter"><i style="width:${a/s[0][1]*100}%"></i></div></div>`).join(''):'<div class="empty">这个月还没有支出</div>'}`}
+function vBudget(l){const s=spent(l),b=set.budget;
+ return`<h2>每月总预算</h2><div class="edit b"><span>全部支出</span><input id="b-total" data-budget="total" inputmode="decimal" aria-label="每月总预算" placeholder="不限" value="${plain(b.total)}"></div>
+ <h2>分类预算</h2><p class="mute" style="margin:0">只填你想控制的分类，每个月通用。</p>${set.cats.filter(c=>c.type==='out').map(c=>{const u=s[c.id]||0,m=b[c.id]||0;
+ return`<div class="cat"><div class="edit b"><span>${esc(c.name)}<small class="num ${m&&u>m?'bad':'mute'}" style="display:block">${m&&u>m?'超支 '+yuan(u-m):'已花 '+yuan(u)}</small></span><input id="b-${esc(c.id)}" data-budget="${esc(c.id)}" inputmode="decimal" aria-label="${esc(c.name)}预算" placeholder="不限" value="${plain(m)}"></div>${m?meter(u,m):''}</div>`}).join('')}`}
+function vMe(l,o,bal){
+ const standalone=matchMedia('(display-mode:standalone)').matches||navigator.standalone;
+ const cats=k=>set.cats.filter(c=>c.type===k).map(c=>`<div class="edit c"><input id="c-${esc(c.id)}" data-cat="${esc(c.id)}" aria-label="分类名称" maxlength="8" value="${esc(c.name)}"><button data-rmcat="${esc(c.id)}" aria-label="删除分类 ${esc(c.name)}">删除</button></div>`).join('')+`<button class="btn" data-addcat="${k}">添加分类</button>`;
+ return`${mode==='local'&&!standalone?`<h2>添加到手机桌面</h2>${installer?'<button class="btn main" id="install">安装到桌面</button>':'<p style="margin:0">iPhone：用 Safari 打开，点“分享”，再选“添加到主屏幕”。<br>安卓：用 Chrome 打开，点右上角菜单，再选“安装应用”或“添加到主屏幕”。</p>'}`:''}
+ <h2>账户</h2><p class="mute" style="margin:0">右边填开始记账那天的余额。信用卡欠款填负数。</p>
+ ${set.accounts.map(a=>`<div class="edit"><input id="a-${esc(a.id)}" data-acc="${esc(a.id)}" aria-label="账户名称" maxlength="12" value="${esc(a.name)}"><input id="o-${esc(a.id)}" data-open="${esc(a.id)}" aria-label="${esc(a.name)}初始余额" placeholder="初始余额" value="${plain(a.open)}"><button data-rmacc="${esc(a.id)}" aria-label="删除账户 ${esc(a.name)}">删除</button></div><small class="mute num">现在余额 ${yuan(bal[a.id])}</small>`).join('')}
+ <div class="acts"><button class="btn" id="addacc">添加账户</button></div>
+ <h2>支出分类</h2>${cats('out')}<h2>收入分类</h2>${cats('in')}
+ <h2>备份</h2><p style="margin:0">${mode==='local'?'账目只存在这台设备的浏览器里，不会上传，也不会自动同步。清除浏览器数据会丢失账目，建议每月备份一次。':'账目存在你的 Claude 账号下，手机和电脑登录同一账号就能看到同一本账。'}</p>
+ <div class="acts"><button class="btn main" id="backup">导出备份</button><button class="btn" id="csv">导出表格</button><button class="btn" id="restore">导入备份</button></div>`}
+
+/* ---------- 记一笔 ---------- */
+function openForm(d){draft=d;$('dt').textContent=tx[d.id]?'修改账单':'记一笔';$('del').hidden=!tx[d.id];
+ const opt=set.accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');$('acc').innerHTML=$('to').innerHTML=opt;
+ $('amt').value=d.amount;$('acc').value=d.acc;$('to').value=d.to;$('date').value=d.date;$('memo').value=d.memo;$('err').textContent='';drawForm();if(!$('dlg').open)$('dlg').showModal();$('amt').focus()}
+function drawForm(){const k=draft.kind,mv=k==='move';document.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===k));
+ $('cats').hidden=mv;$('tol').hidden=!mv;$('accl').textContent=mv?'转出账户':'账户';$('datel').style.gridColumn=mv?'1/-1':'';
+ $('cats').innerHTML=set.cats.filter(c=>c.type===k).map(c=>`<button type="button" data-pick="${esc(c.id)}" aria-pressed="${c.id===draft.cat}">${esc(c.name)}</button>`).join('')}
+function fresh(){const last=Object.values(tx).sort((a,b)=>b.at-a.at)[0],has=i=>set.accounts.some(a=>a.id===i),A=set.accounts;const a=last&&has(last.acc)?last.acc:A[0].id;
+ return{id:uid(),kind:'out',amount:'',cat:'',acc:a,to:(A.find(x=>x.id!==a)||A[0]).id,date:month===today().slice(0,7)?today():month+'-01',memo:''}}
+$('add').onclick=()=>openForm(fresh());
+$('close').onclick=()=>$('dlg').close();$('dlg').onclose=()=>{draft=null};
+$('kinds').onclick=e=>{const k=e.target.dataset.kind;if(k&&k!==draft.kind){draft.kind=k;draft.cat='';drawForm()}};
+$('cats').onclick=e=>{const c=e.target.dataset.pick;if(c){draft.cat=c;drawForm();$('cats').querySelector('[aria-pressed=true]').focus()}};
+$('form').oninput=()=>{draft.amount=$('amt').value;draft.acc=$('acc').value;draft.to=$('to').value;draft.date=$('date').value;draft.memo=$('memo').value};
+$('form').onsubmit=async e=>{e.preventDefault();if(!draft||!ready)return;const d=draft,amt=cents(d.amount),mv=d.kind==='move';
+ const er=!(amt>0)?'请填写大于 0 的金额，最多两位小数':!mv&&!d.cat?'请选一个分类':mv&&d.acc===d.to?'转出和转入不能是同一个账户':!/^\d{4}-\d\d-\d\d$/.test(d.date)?'请选择日期':'';
+ if(er){$('err').textContent=er;return}
+ const old=tx[d.id]||null,t={id:d.id,kind:d.kind,amt,acc:d.acc,date:d.date,memo:d.memo.trim(),at:old?.at||Date.now()};if(mv)t.to=d.to;else t.cat=d.cat;
+ month=t.date.slice(0,7);tab='list';$('dlg').close();if(await change([[t.id,old,t]]))toast('已保存',()=>change([[t.id,t,old]]))};
+$('del').onclick=async()=>{const t=tx[draft.id];$('dlg').close();if(await change([[t.id,t,null]]))toast('已删除',()=>change([[t.id,null,t]]))};
+function toast(s,u){clearTimeout(toastT);undo=u;$('toast').firstChild.textContent=s;$('toast').lastChild.hidden=!u;$('toast').hidden=false;toastT=setTimeout(()=>$('toast').hidden=true,5000)}
+$('toast').lastChild.onclick=()=>{$('toast').hidden=true;undo?.()};
+
+/* ---------- 其他操作 ---------- */
+$('prev').onclick=()=>{month=shift(month,-1);render()};$('next').onclick=()=>{month=shift(month,1);render()};
+document.querySelector('nav').onclick=e=>{const t=e.target.dataset.tab;if(t){tab=t;render();scrollTo(0,0)}};
+$('view').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,all=Object.values(tx);
+ if(d.id){const t=tx[d.id];openForm({cat:'',to:set.accounts.find(a=>a.id!==t.acc)?.id||t.acc,...t,amount:plain(t.amt)})}
+ else if(d.month){month=d.month;render()}
+ else if(d.rmacc||d.rmcat){const i=d.rmacc||d.rmcat,k=d.rmacc?'accounts':'cats',c=set[k].find(x=>x.id===i);
+  if(all.some(t=>d.rmacc?t.acc===i||t.to===i:t.cat===i))return toast('已经有账单在用，不能删除，可以改名');
+  if(set[k].filter(x=>x.type===c.type).length<2)return toast('至少要保留一个');
+  const before=clone(set);set[k]=set[k].filter(x=>x!==c);delete set.budget[i];render();saveSet();toast('已删除',()=>{set=before;render();saveSet()})}
+ else if(d.addcat||b.id==='addacc'){const id=uid(),ac=b.id==='addacc';ac?set.accounts.push({id,name:'新账户',open:0}):set.cats.push({id,name:'新分类',type:d.addcat});render();saveSet();const f=$((ac?'a-':'c-')+id);f.focus();f.select()}
+ else if(b.id==='install'){installer.prompt();await installer.userChoice;installer=null;render()}
+ else if(b.id==='backup')save('记账备份-'+today()+'.json',JSON.stringify({app:'jizhang',v:1,tx,set},null,1),'application/json');
+ else if(b.id==='csv'){const q=s=>'"'+String(s).replace(/^[=+\-@\t]/,"'$&").replace(/"/g,'""')+'"';
+  save('账单-'+today()+'.csv','\ufeff日期,类型,金额,分类,账户,转入账户,备注\r\n'+all.sort((a,b)=>a.date<b.date?-1:1).map(t=>[t.date,{out:'支出',in:'收入',move:'转账'}[t.kind],t.amt/100,q(t.cat?cat(t.cat):''),q(acc(t.acc)),q(t.to?acc(t.to):''),q(t.memo)].join()).join('\r\n'),'text/csv')}
+ else if(b.id==='restore')$('file').click()};
+$('view').onchange=e=>{const i=e.target,d=i.dataset;
+ if(d.budget||d.open){const v=i.value.trim()===''?0:cents(i.value);if(isNaN(v)||(d.budget&&v<0)){toast('金额格式不对，没有保存');i.value=plain(d.budget?set.budget[d.budget]:set.accounts.find(a=>a.id===d.open).open);return}
+  if(d.budget){if(v)set.budget[d.budget]=v;else delete set.budget[d.budget]}else set.accounts.find(a=>a.id===d.open).open=v}
+ else{const o=d.acc?set.accounts.find(a=>a.id===d.acc):set.cats.find(c=>c.id===d.cat),n=i.value.trim();if(!n){i.value=o.name;return}o.name=n}
+ saveSet();setTimeout(render,250)};
+$('view').addEventListener('focusout',()=>setTimeout(()=>{if(!$('view').contains(document.activeElement))render()},250));
+$('view').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('input'))e.target.blur()};
+async function save(name,data,type){
+ if(mode!=='local'){const d=await window.claude.use('downloads');if(!d)return toast('这里不能导出文件');try{await d.save({filename:name,data})}catch{toast('没有导出')}return}
+ const f=new File([data],name,{type});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!ready)return;try{
+ const d=JSON.parse(await f.text());if(d.app!=='jizhang'||!d.tx||!Array.isArray(d.set?.accounts)||!Array.isArray(d.set?.cats))throw 0;
+ const ok=t=>t&&/^[\w-]{1,40}$/.test(t.id)&&['out','in','move'].includes(t.kind)&&Number.isInteger(t.amt)&&t.amt>0&&/^\d{4}-\d\d-\d\d$/.test(t.date);
+ const ch=Object.values(d.tx).filter(ok).map(t=>[t.id,tx[t.id]||null,{...t,memo:String(t.memo||''),at:+t.at||0}]);
+ const before=clone(set),fill=!Object.keys(tx).length;
+ if(fill)set={accounts:d.set.accounts,cats:d.set.cats,budget:d.set.budget||{}};
+ else for(const k of['accounts','cats'])for(const x of d.set[k])if(!set[k].some(y=>y.id===x.id))set[k].push(x);
+ await saveSet();if(await change(ch))toast('已导入 '+ch.length+' 笔',()=>{set=before;saveSet();change(ch.map(([i,o,n])=>[i,n,o]))})
+ }catch{toast('这不是记账本的备份文件')}};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e;render()});
+
+/* ---------- 启动 ---------- */
+async function boot(d){
+ if(d?.tab){tab=d.tab;month=d.month}render();
+ if(window.claude?.use){mode='cloud';const[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]),id=await user?.id();
+  if(!db||!id){note('登录 Claude 后才能打开并保存账本。');return}store=cloud(db,id)}
+ else{mode='local';store=local;if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}
+ store.start();
+ if(d?.draft){const t=setInterval(()=>{if(ready){clearInterval(t);openForm(d.draft)}},200)}}
+const hot=window.claude?.hot;hot?.snapshot(()=>({tab,month,draft}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>

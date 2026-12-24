@@ -6,6 +6,7 @@ playwright-report/
 *.tsbuildinfo
 
 # 真实账目和备份绝不能进入这个公开仓库
-记账备份*.json
+记账*.json
+记账*.csv
 账单*.csv
-backup*/
+/backup*/

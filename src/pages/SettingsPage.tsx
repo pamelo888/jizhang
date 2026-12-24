@@ -10,7 +10,7 @@ import { useLedger } from '../ui/LedgerContext'
 
 type Status = 'checking' | 'ready' | 'unavailable'
 
-const LINKS = [['/accounts', '账户'], ['/categories', '分类'], ['/trips', '出行名称'], ['/trash', '回收站']] as const
+const LINKS = [['/accounts', '账户'], ['/categories', '分类'], ['/trips', '出行名称'], ['/trash', '回收站'], ['/backup', '备份与恢复']] as const
 
 function useOfflineStatus(): Status {
   const [status, setStatus] = useState<Status>('serviceWorker' in navigator ? 'checking' : 'unavailable')

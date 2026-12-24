@@ -70,7 +70,12 @@ export function monthSummary(transactions: Transaction[], month: string): { expe
 /** 新的在前；同一天按记下的先后。 */
 export function newestFirst(a: Transaction, b: Transaction): number {
   if (a.date !== b.date) return a.date < b.date ? 1 : -1
-  return b.createdAt - a.createdAt
+  return b.createdAt - a.createdAt || feeLast(a, b)
+}
+
+/** 手续费和它的转账同时记下，固定排在转账后面。 */
+export function feeLast(a: Transaction, b: Transaction): number {
+  return Number(a.parentTransferId !== null) - Number(b.parentTransferId !== null)
 }
 
 /** 某笔支出的有效退款。 */

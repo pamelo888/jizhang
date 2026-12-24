@@ -1,7 +1,11 @@
 import { defineConfig, devices } from '@playwright/test'
 
 // 本机已有 Chromium 时，用 CHROMIUM_PATH 指定，不必再下载。
-const launchOptions = process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}
+const launchOptions = {
+  ...(process.env.CHROMIUM_PATH && { executablePath: process.env.CHROMIUM_PATH }),
+  // 没有 UTF-8 时，Linux 上的 Chromium 会把中文文件名换成 download。
+  env: { ...process.env, LC_ALL: 'C.UTF-8' } as Record<string, string>,
+}
 
 export default defineConfig({
   testDir: 'tests/e2e',

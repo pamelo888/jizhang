@@ -1,0 +1,41 @@
+import type { TransactionType } from '../db/types'
+import { feeLast } from '../domain/ledger'
+import { formatSen } from '../domain/money'
+import type { LedgerData } from './schema'
+
+const TYPES: Record<TransactionType, string> = {
+  expense: '支出', income: '收入', transfer: '转账', refund: '退款', adjustment: '余额调整',
+  lend: '朋友欠我', borrow: '我欠朋友', repay: '还款',
+}
+const HEADER = ['日期', '类型', '金额', '分类', '账户', '转入账户', '出去玩', '出行', '朋友', '备注']
+
+/** 用户写的文字：以 = + - @ 开头时加上单引号，免得 Excel 当成公式执行。 */
+function textCell(value: string): string {
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
+  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
+}
+
+/** 给 Excel 看的明细，不含回收站，不能用来恢复。开头的 BOM 让 Excel 正确显示中文。 */
+export function createCsv(data: Pick<LedgerData, 'accounts' | 'categories' | 'transactions' | 'people' | 'trips'>): string {
+  const names = (rows: { id: string; name: string }[]) => {
+    const map = new Map(rows.map((r) => [r.id, r.name]))
+    return (id: string | null | undefined) => (id ? map.get(id) ?? '' : '')
+  }
+  const [account, category, person, trip] = [data.accounts, data.categories, data.people, data.trips].map(names) as
+    [ReturnType<typeof names>, ReturnType<typeof names>, ReturnType<typeof names>, ReturnType<typeof names>]
+  const byId = new Map(data.transactions.map((t) => [t.id, t]))
+
+  const rows = data.transactions
+    .filter((t) => t.deletedAt === null)
+    .sort((a, b) => (a.date === b.date ? a.createdAt - b.createdAt || feeLast(a, b) : a.date < b.date ? -1 : 1))
+    .map((t) => {
+      // 退款和还款的分类、出行、朋友都跟随原记录。
+      const source = (t.originalTransactionId && byId.get(t.originalTransactionId)) || t
+      return [
+        t.date, TYPES[t.type], formatSen(t.amountSen).replaceAll(',', ''),
+        ...[category(source.categoryId), account(t.accountId), account(t.toAccountId), source.isOuting ? '是' : '',
+          trip(source.tripId), person(source.personId), t.note].map(textCell),
+      ].join(',')
+    })
+  return `\uFEFF${[HEADER.join(','), ...rows].join('\r\n')}\r\n`
+}

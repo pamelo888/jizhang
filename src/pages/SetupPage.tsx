@@ -3,6 +3,7 @@ import { setUpAccounts } from '../actions/accounts'
 import { rule } from '../actions/core'
 import { BalanceInput } from '../components/BalanceInput'
 import { FormError } from '../components/Page'
+import { RestoreBackup } from '../components/RestoreBackup'
 import { db } from '../db/db'
 import { parseBalance } from '../domain/money'
 import { MONEY_ERRORS } from '../ui/text'
@@ -12,6 +13,7 @@ const newRow = (name: string) => ({ key: crypto.randomUUID(), name, balance: '' 
 
 export function SetupPage() {
   const [rows, setRows] = useState(() => ['TNG', 'Maybank', '现金'].map(newRow))
+  const [restoring, setRestoring] = useState(false)
   const { busy, error, run } = useAction()
 
   const change = (key: string, changes: Partial<{ name: string; balance: string }>) =>
@@ -27,6 +29,17 @@ export function SetupPage() {
       })
       await setUpAccounts(db, accounts)
     })
+  }
+
+  if (restoring) {
+    return (
+      <div className="setup">
+        <h1>从备份恢复</h1>
+        <p className="muted">选择之前导出的备份文件，账户和记录会全部回来。</p>
+        <RestoreBackup onDone={() => {}} />
+        <button type="button" onClick={() => setRestoring(false)}>返回</button>
+      </div>
+    )
   }
 
   return (
@@ -51,6 +64,7 @@ export function SetupPage() {
       <button type="button" onClick={() => setRows((all) => [...all, newRow('')])}>添加账户</button>
       <FormError text={error} />
       <button type="submit" className="primary wide" disabled={busy}>开始记账</button>
+      <button type="button" className="plain" onClick={() => setRestoring(true)}>我有备份文件，从备份恢复</button>
     </form>
   )
 }

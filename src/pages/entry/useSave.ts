@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router'
 import { rule } from '../../actions/core'
+import { budgetNotice } from '../../ui/budget'
 import { parseAmount } from '../../domain/money'
 import { useLedger } from '../../ui/LedgerContext'
 import { useGoBack } from '../../ui/navigation'
@@ -22,7 +23,7 @@ export function useSave(draft: Draft) {
       await write(amount.sen)
       const recheck = accountToRecheck(ledger, draft.id, draft.date, accountIds)
       toast({
-        text: message(amount.sen),
+        text: [message(amount.sen), await budgetNotice(ledger)].filter(Boolean).join('。'),
         action: recheck ? { label: '重新对账', run: () => navigate(`/accounts/${recheck}/reconcile`) } : undefined,
       })
     })

@@ -6,7 +6,7 @@ import { parseAmount } from './money'
 type ById = Map<string, Transaction>
 
 /** 退款的分类、「出去玩」和出行跟随原支出。 */
-const spendingOf = (t: Transaction, byId: ById) =>
+export const spendingOf = (t: Transaction, byId: ById) =>
   (t.type === 'refund' ? byId.get(t.originalTransactionId!) ?? t : t)
 
 /** 还款的朋友跟随原欠款。 */

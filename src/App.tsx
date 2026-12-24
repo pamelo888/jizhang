@@ -10,7 +10,8 @@ import { AccountEditPage } from './pages/AccountEditPage'
 import { AccountPage } from './pages/AccountPage'
 import { BackupPage } from './pages/BackupPage'
 import { CategoriesPage, CategoryEditPage } from './pages/CategoriesPage'
-import { BudgetPage } from './pages/ComingPages'
+import { BudgetCyclePage, BudgetEditPage } from './pages/BudgetEditPage'
+import { BudgetPage, BudgetScopePage } from './pages/BudgetPage'
 import { AlbumPage } from './pages/AlbumPage'
 import { AccountsPage } from './pages/AccountsPage'
 import { EditRecordPage, NewRecordPage, NewRefundPage, NewRepayPage } from './pages/entry/EntryPages'
@@ -67,7 +68,7 @@ function Shell() {
   if (!hasLedger) return <main><SetupPage /></main>
   if (launchToEntry) return <Navigate to="/new" replace state={{ launched: true }} />
 
-  const onForm = pathname === '/new' || /\/(edit|refund|repay|reconcile)$/.test(pathname)
+  const onForm = pathname === '/new' || /\/(edit|refund|repay|reconcile|cycle)$/.test(pathname)
   return (
     <div className={onForm ? 'app on-form' : 'app'}>
       <Navigation />
@@ -91,6 +92,9 @@ function Shell() {
           <Route path="/accounts/:id/edit" element={<AccountEditPage />} />
           <Route path="/accounts/:id/reconcile" element={<ReconcilePage />} />
           <Route path="/budget" element={<BudgetPage />} />
+          <Route path="/budget/edit" element={<BudgetEditPage />} />
+          <Route path="/budget/cycle" element={<BudgetCyclePage />} />
+          <Route path="/budget/:scope" element={<BudgetScopePage />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/categories" element={<CategoriesPage />} />

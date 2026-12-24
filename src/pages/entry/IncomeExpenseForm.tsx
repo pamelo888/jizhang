@@ -1,4 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { baseAt, currentBudgets, periodAt } from '../../domain/budget'
+import { todayInMalaysia } from '../../domain/date'
 import { rule } from '../../actions/core'
 import { createEntry, createSplitEntry, updateEntry, type EntryInput } from '../../actions/transactions'
 import { PhotoPicker, type PhotoDraft } from '../../components/PhotoPicker'
@@ -6,6 +8,7 @@ import { Switch } from '../../components/Switch'
 import { db } from '../../db/db'
 import type { Transaction } from '../../db/types'
 import { formatRM, parseAmount } from '../../domain/money'
+import { periodLabel, scopeName } from '../../ui/budget'
 import { useLedger } from '../../ui/LedgerContext'
 import { MONEY_ERRORS } from '../../ui/text'
 import { AmountForm } from './AmountForm'
@@ -50,6 +53,21 @@ export function IncomeExpenseForm({ type, heading, state, editing }: {
     }
     return [...lastUsed].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([tripId]) => tripById.get(tripId)!.name)
   }, [transactions, tripById])
+
+  /** 这笔算进哪个预算。两个都没设时不显示，免得干扰。 */
+  const budgetHint = () => {
+    const period = periodAt(ledger.budgetCycles, draft.date)
+    if (type !== 'expense' || categoryId === '' || !period) return null
+    const has = (scope: 'eat' | 'play') => baseAt(ledger.budgets, scope, period.start) !== null
+    if (!has('eat') && !has('play')) return null
+    const scope = isOuting ? 'play' : categoryById.get(categoryId)?.systemKey === 'eat' ? 'eat' : null
+    if (scope === null || !has(scope)) return '这笔不占预算。'
+    const name = scopeName(ledger, scope)
+    const today = todayInMalaysia()
+    if (today < period.start || today > period.end) return `算进「${name}」${periodLabel(period)}那一期的预算。`
+    const left = currentBudgets(ledger, today)[scope]?.leftSen ?? 0
+    return `算进「${name}」的预算，记这笔之前${left > 0 ? `还剩 ${rm(left)}` : '已经用完'}。`
+  }
 
   const chooseCategory = (next: string) => {
     // 从「玩」改成别的分类时，「出去玩」回到关闭。
@@ -171,6 +189,7 @@ export function IncomeExpenseForm({ type, heading, state, editing }: {
           )}
         </>
       )}
+      {!editing && budgetHint() && <p className="muted">{budgetHint()}</p>}
       {type === 'expense' && <PhotoPicker photos={photos} onChange={setPhotos} onBusy={setPreparing} />}
       <DateNote draft={draft} change={change} />
     </AmountForm>

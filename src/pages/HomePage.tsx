@@ -4,17 +4,22 @@ import { driveFailureToShow, markSignedIn, shouldRemindSignIn } from '../backup/
 import { daysWithoutBackup, snoozeBackup } from '../backup/backup'
 import { Icon } from '../components/Icon'
 import { Page } from '../components/Page'
+import { BudgetBar } from '../components/BudgetBar'
 import { DebtRow } from '../components/DebtRow'
 import { RecordRow } from '../components/RecordRow'
 import { db } from '../db/db'
+import { currentBudgets, SCOPES } from '../domain/budget'
 import { monthOf, todayInMalaysia } from '../domain/date'
 import { debtsOf, debtTotals } from '../domain/debts'
 import { disposableTotal, monthSummary, newestFirst } from '../domain/ledger'
+import { scopeName } from '../ui/budget'
 import { useLedger } from '../ui/LedgerContext'
 import { dayLabel } from '../ui/text'
 
 export function HomePage() {
-  const { accounts, activeAccounts, balances, transactions, settings, drive, rm, amount } = useLedger()
+  const ledger = useLedger()
+  const { accounts, activeAccounts, balances, transactions, settings, drive, rm, amount } = ledger
+  const budgets = currentBudgets(ledger, todayInMalaysia())
   const month = monthSummary(transactions, monthOf(todayInMalaysia()))
   const recent = [...transactions].sort(newestFirst).slice(0, 5)
   const debts = debtsOf(transactions, todayInMalaysia()).filter((d) => d.leftSen > 0)
@@ -97,6 +102,12 @@ export function HomePage() {
         <div><dt>{month.expenseSen < 0 ? '本月净退款' : '本月支出'}</dt><dd>{rm(Math.abs(month.expenseSen))}</dd></div>
         <div><dt>本月收入</dt><dd>{rm(month.incomeSen)}</dd></div>
       </dl>
+
+      {(budgets.eat ?? budgets.play) && (
+        <Link className="panel budget-card home-budget" to="/budget" aria-label="预算进度">
+          {SCOPES.map((scope) => budgets[scope] && <BudgetBar key={scope} name={`${scopeName(ledger, scope)}的预算`} budget={budgets[scope]} />)}
+        </Link>
+      )}
 
       <section>
         <div className="section-title">

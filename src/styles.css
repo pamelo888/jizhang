@@ -216,6 +216,23 @@ main { max-width: 720px; margin: 0 auto; padding: 12px 20px 32px; }
 .trend summary { min-height: 44px; color: var(--accent); line-height: 44px; cursor: pointer; }
 .stats-tip { margin-top: 12px; }
 
+/* 预算 */
+
+.budget-card { display: grid; gap: 14px; padding: 16px; color: inherit; text-decoration: none; }
+.home-budget { margin-top: 16px; }
+.budget-bar { display: grid; gap: 6px; }
+.budget-bar .bar-label small { width: auto; }
+.budget-track { height: 8px; border-radius: 4px; background: var(--accent-soft); }
+.budget-track i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+[data-level='1'] .budget-track { background: #fbe6bd; }
+[data-level='1'] .budget-track i { background: #c98a00; }
+[data-level='2'] .budget-track i { background: var(--danger); }
+.budget-bar[data-level='1'] > small { color: var(--warn-ink); }
+.budget-bar[data-level='2'] > small { color: var(--danger); }
+.budget-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-variant-numeric: tabular-nums; }
+.budget-figures dt { color: var(--muted); font-size: 13px; }
+.empty p + p { margin-top: 16px; }
+
 /* 欠款 */
 
 .late { color: var(--danger); font-weight: 600; }

@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { db } from '../db/db'
-import type { Account, Category, Settings, Transaction, Trip } from '../db/types'
+import type { Account, Category, DriveLink, Settings, Transaction, Trip } from '../db/types'
 import { accountBalances } from '../domain/ledger'
 import { formatRM, formatSen } from '../domain/money'
 
@@ -21,6 +21,7 @@ export interface Ledger {
   tripById: Map<string, Trip>
   balances: Map<string, number>
   settings: Settings
+  drive: DriveLink | null
   /** 显示金额，「隐藏金额」打开时变成 ••••。 */
   rm: (sen: number) => string
   amount: (sen: number) => string
@@ -40,6 +41,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         allTransactions: await db.transactions.toArray(),
         trips: await db.trips.toArray(),
         settings: (await db.settings.get('main'))!,
+        drive: (await db.drive.get('drive')) ?? null,
       }))
     } catch (error) {
       console.error(error)

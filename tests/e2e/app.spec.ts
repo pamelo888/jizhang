@@ -50,12 +50,12 @@ test('五个入口和设置都能打开', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1, name: label })).toBeVisible()
   }
   await nav.getByRole('link', { name: '首页' }).click()
-  for (const label of ['账户', '分类', '出行名称', '回收站', '备份与恢复']) {
+  for (const label of ['账户', '分类', '出行名称', '回收站', '备份与恢复', '自动备份']) {
     await page.goto(`${TEST}#/settings`)
     await page.getByRole('link', { name: label }).click()
     await expect(page.getByRole('heading', { level: 1, name: label })).toBeVisible()
   }
-  for (const path of ['', 'new', 'settings', 'accounts', 'accounts/new', 'categories', 'categories/new', 'backup']) {
+  for (const path of ['', 'new', 'settings', 'accounts', 'accounts/new', 'categories', 'categories/new', 'backup', 'drive']) {
     await page.goto(`${TEST}#/${path}`)
     await expect(page.locator('main')).not.toBeEmpty()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0)

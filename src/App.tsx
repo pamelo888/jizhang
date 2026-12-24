@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { purgeExpired } from './actions/transactions'
 import { channel } from './channel'
+import { AutoBackup } from './components/AutoBackup'
 import { Navigation } from './components/Navigation'
 import { UpdateNotice } from './components/UpdateNotice'
 import { db } from './db/db'
@@ -12,6 +13,7 @@ import { CategoriesPage, CategoryEditPage } from './pages/CategoriesPage'
 import { BudgetPage, StatsPage } from './pages/ComingPages'
 import { AccountsPage } from './pages/AccountsPage'
 import { EditRecordPage, NewRecordPage, NewRefundPage } from './pages/entry/EntryPages'
+import { DrivePage } from './pages/DrivePage'
 import { HomePage } from './pages/HomePage'
 import { ReconcilePage } from './pages/ReconcilePage'
 import { RecordPage } from './pages/RecordPage'
@@ -62,6 +64,7 @@ function Shell() {
   return (
     <div className={onForm ? 'app on-form' : 'app'}>
       <Navigation />
+      <AutoBackup />
       <main>
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -83,6 +86,7 @@ function Shell() {
           <Route path="/categories/:id" element={<CategoryEditPage />} />
           <Route path="/trips" element={<TripsPage />} />
           <Route path="/backup" element={<BackupPage />} />
+          <Route path="/drive" element={<DrivePage />} />
           <Route path="/trash" element={<TrashPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

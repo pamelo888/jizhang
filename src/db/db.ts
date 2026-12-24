@@ -1,8 +1,9 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import { channel, type Channel } from '../channel'
+import { todayInMalaysia } from '../domain/date'
 import { defaultSettings, presetCategories } from './presets'
 import type {
-  Account, Budget, BudgetCycle, Category, Person, Settings, Transaction, Trip,
+  Account, Budget, BudgetCycle, Category, DriveLink, Person, Settings, Transaction, Trip,
 } from './types'
 
 /**
@@ -11,6 +12,11 @@ import type {
  */
 export function databaseName(target: Channel): string {
   return target === 'production' ? 'jizhang-ledger' : 'jizhang-ledger-test'
+}
+
+/** 例如 `2027-01-10-a1b2c3`。 */
+export function newLedgerId(now: number): string {
+  return `${todayInMalaysia(now)}-${crypto.randomUUID().slice(0, 6)}`
 }
 
 export class LedgerDB extends Dexie {
@@ -22,6 +28,7 @@ export class LedgerDB extends Dexie {
   budgetCycles!: EntityTable<BudgetCycle, 'id'>
   budgets!: EntityTable<Budget, 'id'>
   settings!: Table<Settings, 'main'>
+  drive!: Table<DriveLink, 'drive'>
 
   constructor(name: string) {
     super(name)
@@ -37,6 +44,7 @@ export class LedgerDB extends Dexie {
       budgets: 'id, &[scope+effectiveFrom]',
       settings: 'id',
     })
+    this.version(2).stores({ drive: 'id' })
     this.on('populate', () => this.writePresets())
   }
 
@@ -44,13 +52,19 @@ export class LedgerDB extends Dexie {
     await this.categories.bulkAdd(presetCategories(now))
     await this.settings.add(defaultSettings)
   }
+
+  /** 清掉整本账，准备放入另一本。要在事务里调用。Drive 的连接留着，但以后存到新的文件夹。 */
+  async clearLedger(now: number = Date.now()): Promise<void> {
+    for (const table of this.tables) if (table.name !== 'drive') await table.clear()
+    await this.drive.toCollection().modify({ ledgerId: newLedgerId(now), savedChangeAt: null })
+  }
 }
 
 /** 一键清空，回到第一次打开的样子。只允许测试版使用。 */
 export async function clearAll(target: LedgerDB, targetChannel: Channel): Promise<void> {
   if (targetChannel !== 'test') throw new Error('正式版不能一键清空')
   await target.transaction('rw', target.tables, async () => {
-    for (const table of target.tables) await table.clear()
+    await target.clearLedger()
     await target.writePresets()
   })
 }

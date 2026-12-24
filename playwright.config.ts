@@ -8,7 +8,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: 'list',
-  use: { baseURL: 'http://localhost:4173', launchOptions },
+  use: { baseURL: 'http://localhost:4173', launchOptions, actionTimeout: 5000 },
   projects: [
     { name: '安卓手机', use: { ...devices['Pixel 7'] } },
     { name: '电脑', use: { ...devices['Desktop Chrome'] } },

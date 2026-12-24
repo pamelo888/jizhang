@@ -3,13 +3,14 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
+import { setUp, TEST } from './helpers'
 // @ts-expect-error 测试用的小服务器，没有类型
 import { serveSite } from '../../scripts/serve-site.mjs'
 
-const TEST = '/jizhang/test/'
 const PRODUCTION = '/jizhang/'
 
 async function waitUntilOffline(page: Page, url: string) {
+  await setUp(page, url)
   await page.goto(`${url}#/settings`)
   await expect(page.getByText('已准备好，断网也能打开')).toBeVisible()
 }
@@ -41,18 +42,24 @@ const countPeople = (page: Page, database: string) =>
 test('五个入口和设置都能打开', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto(TEST)
+  await setUp(page)
   await expect(page.getByText('测试版 · 请不要记真账')).toBeVisible()
   const nav = page.getByRole('navigation')
-  for (const label of ['明细', '记一笔', '预算', '统计']) {
+  for (const label of ['明细', '预算', '统计']) {
     await nav.getByRole('link', { name: label }).click()
     await expect(page.getByRole('heading', { level: 1, name: label })).toBeVisible()
   }
   await nav.getByRole('link', { name: '首页' }).click()
-  await page.getByRole('link', { name: '设置' }).click()
-  await expect(page.getByText('正常', { exact: true })).toBeVisible()
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
-  expect(overflow).toBeLessThanOrEqual(0)
+  for (const label of ['分类', '出行名称', '回收站']) {
+    await page.goto(`${TEST}#/settings`)
+    await page.getByRole('link', { name: label }).click()
+    await expect(page.getByRole('heading', { level: 1, name: label })).toBeVisible()
+  }
+  for (const path of ['', 'new', 'settings', 'accounts/new', 'categories', 'categories/new']) {
+    await page.goto(`${TEST}#/${path}`)
+    await expect(page.locator('main')).not.toBeEmpty()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0)
+  }
   expect(errors).toEqual([])
 })
 
@@ -61,9 +68,10 @@ test('断网后仍能打开', async ({ page, context }) => {
   await context.setOffline(true)
   await page.goto('about:blank')
   await page.goto(TEST)
-  await expect(page.getByRole('heading', { name: '记账' })).toBeVisible()
-  await page.getByRole('navigation').getByRole('link', { name: '统计' }).click()
-  await expect(page.getByRole('heading', { name: '统计' })).toBeVisible()
+  await page.getByRole('button', { name: '吃' }).click()
+  await page.getByLabel('金额', { exact: true }).fill('12.50')
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByLabel('可支配总额', { exact: true })).toContainText('RM197.50')
 })
 
 test('正式版离线时，不会冒充测试版', async ({ page, context }) => {
@@ -77,16 +85,14 @@ test('正式版离线时，不会冒充测试版', async ({ page, context }) => 
 })
 
 test('清空测试版，正式版的数据还在', async ({ page }) => {
-  await page.goto(`${PRODUCTION}#/settings`)
-  await expect(page.getByText('正常', { exact: true })).toBeVisible()
+  await setUp(page, PRODUCTION)
   await addPerson(page, 'jizhang-ledger')
-
-  await page.goto(`${TEST}#/settings`)
-  await expect(page.getByText('正常', { exact: true })).toBeVisible()
+  await setUp(page, TEST)
   await addPerson(page, 'jizhang-ledger-test')
+  await page.goto(`${TEST}#/settings`)
   await page.getByRole('button', { name: '一键清空' }).click()
   await page.getByRole('button', { name: '确认清空' }).click()
-  await expect(page.getByText('已清空')).toBeVisible()
+  await expect(page.getByRole('button', { name: '开始记账' })).toBeVisible()
 
   expect(await countPeople(page, 'jizhang-ledger-test')).toBe(0)
   expect(await countPeople(page, 'jizhang-ledger')).toBe(1)

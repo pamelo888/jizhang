@@ -9,8 +9,10 @@ import { AccountEditPage } from './pages/AccountEditPage'
 import { AccountPage } from './pages/AccountPage'
 import { CategoriesPage, CategoryEditPage } from './pages/CategoriesPage'
 import { BudgetPage, StatsPage } from './pages/ComingPages'
-import { EntryPage } from './pages/EntryPage'
+import { AccountsPage } from './pages/AccountsPage'
+import { EditRecordPage, NewRecordPage, NewRefundPage } from './pages/entry/EntryPages'
 import { HomePage } from './pages/HomePage'
+import { ReconcilePage } from './pages/ReconcilePage'
 import { RecordPage } from './pages/RecordPage'
 import { RecordsPage } from './pages/RecordsPage'
 import { SettingsPage } from './pages/SettingsPage'
@@ -50,7 +52,7 @@ function Shell() {
   if (accounts.length === 0) return <main><SetupPage /></main>
   if (launchToEntry) return <Navigate to="/new" replace state={{ launched: true }} />
 
-  const onForm = pathname === '/new' || pathname.endsWith('/edit')
+  const onForm = pathname === '/new' || /\/(edit|refund|reconcile)$/.test(pathname)
   return (
     <div className={onForm ? 'app on-form' : 'app'}>
       <Navigation />
@@ -59,11 +61,14 @@ function Shell() {
           <Route path="/" element={<HomePage />} />
           <Route path="/records" element={<RecordsPage />} />
           <Route path="/records/:id" element={<RecordPage />} />
-          <Route path="/records/:id/edit" element={<EntryPage key="edit" />} />
-          <Route path="/new" element={<EntryPage key="new" />} />
+          <Route path="/records/:id/edit" element={<EditRecordPage />} />
+          <Route path="/records/:id/refund" element={<NewRefundPage />} />
+          <Route path="/new" element={<NewRecordPage />} />
+          <Route path="/accounts" element={<AccountsPage />} />
           <Route path="/accounts/new" element={<AccountEditPage />} />
           <Route path="/accounts/:id" element={<AccountPage />} />
           <Route path="/accounts/:id/edit" element={<AccountEditPage />} />
+          <Route path="/accounts/:id/reconcile" element={<ReconcilePage />} />
           <Route path="/budget" element={<BudgetPage />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/settings" element={<SettingsPage />} />

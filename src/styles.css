@@ -146,7 +146,7 @@ main { max-width: 720px; margin: 0 auto; padding: 12px 20px 32px; }
 .row-text { flex: 1; overflow-wrap: anywhere; }
 .emoji { flex: none; font-size: 24px; line-height: 1; }
 .money { flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }
-.money.income { color: var(--accent); }
+.money.plus { color: var(--accent); }
 .day { margin-bottom: 20px; }
 .day h2 { margin-bottom: 6px; color: var(--muted); font-size: 14px; font-weight: 500; }
 
@@ -162,7 +162,9 @@ main { max-width: 720px; margin: 0 auto; padding: 12px 20px 32px; }
 .list-item { display: grid; gap: 10px; padding: 14px 16px; }
 .trash-main { display: flex; justify-content: space-between; gap: 12px; }
 
-.status-list ~ .button-row { margin-top: 20px; }
+.record-actions { flex-wrap: wrap; margin: 20px 0; }
+.total + .record-actions { margin-top: 0; }
+.hint-box p + p { margin-top: 6px; }
 .danger { display: grid; justify-items: start; gap: 10px; margin-top: 32px; }
 
 /* 首页 */

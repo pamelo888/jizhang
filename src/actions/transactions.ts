@@ -1,7 +1,8 @@
 import type { LedgerDB } from '../db/db'
 import type { Transaction } from '../db/types'
 import { checkRecordDate } from '../domain/date'
-import { MAX_AMOUNT_SEN } from '../domain/money'
+import { sumSen } from '../domain/ledger'
+import { formatRM, MAX_AMOUNT_SEN } from '../domain/money'
 import { cleanName, ledgerWrite, rule } from './core'
 
 export const TRASH_DAYS = 30
@@ -19,7 +20,7 @@ export interface EntryInput {
   note: string
 }
 
-async function checkAccountActive(db: LedgerDB, accountId: string | null) {
+export async function checkAccountActive(db: LedgerDB, accountId: string | null) {
   if (accountId === null) return
   const account = await db.accounts.get(accountId)
   rule(account, '请选择账户')
@@ -35,14 +36,50 @@ async function findOrCreateTrip(db: LedgerDB, tripName: string, now: number): Pr
   return id
 }
 
-/** 检查输入，返回要写入的字段。`before` 是修改前的记录。 */
-async function checkEntry(db: LedgerDB, input: EntryInput, now: number, before?: Transaction) {
+/** 金额、日期和备注的共同规则，返回整理后的备注。 */
+export function checkBasics(input: { amountSen: number; date: string; note: string }, now: number): string {
   rule(Number.isInteger(input.amountSen) && input.amountSen > 0, '金额必须大于 0')
   rule(input.amountSen <= MAX_AMOUNT_SEN, '金额太大了')
-
   const date = checkRecordDate(input.date, now)
   rule(date !== 'future', '不能选未来的日期')
   rule(date === 'ok', '请选择日期')
+  const note = input.note.trim()
+  rule([...note].length <= 200, '备注最多 200 字')
+  return note
+}
+
+/** 各类型用不到的关联字段。 */
+export const NO_LINKS = {
+  toAccountId: null, categoryId: null, isOuting: false, tripId: null, personId: null, splitExpenseId: null,
+  forgivenAt: null, originalTransactionId: null, parentTransferId: null, deletedAt: null,
+} satisfies Partial<Transaction>
+
+export async function getEditable(db: LedgerDB, id: string, type: Transaction['type']): Promise<Transaction> {
+  const before = await db.transactions.get(id)
+  rule(before && before.deletedAt === null, '这笔记录已经被删除')
+  rule(before.type === type, '不能改变记录的类型，请删除后重新记')
+  return before
+}
+
+const refundsFor = (db: LedgerDB, expenseId: string) =>
+  db.transactions.where('originalTransactionId').equals(expenseId).filter((t) => t.type === 'refund')
+
+/** 检查退款仍符合原支出：原支出有效、不早于原支出、总和不超过原金额。 */
+export async function checkRefundFits(
+  db: LedgerDB, refund: Pick<Transaction, 'id' | 'amountSen' | 'date' | 'originalTransactionId'>,
+) {
+  const original = await db.transactions.get(refund.originalTransactionId!)
+  rule(original && original.deletedAt === null, '原来的支出在回收站里，要先恢复它')
+  rule(original.type === 'expense' && original.parentTransferId === null, '只能对支出退款，手续费除外')
+  rule(refund.date >= original.date, '退款日期不能早于原来的支出')
+  const others = await refundsFor(db, original.id).filter((t) => t.deletedAt === null && t.id !== refund.id).toArray()
+  const left = original.amountSen - sumSen(others)
+  rule(refund.amountSen <= left, `最多还能退 ${formatRM(left)}`)
+}
+
+/** 检查输入，返回要写入的字段。`before` 是修改前的记录。 */
+async function checkEntry(db: LedgerDB, input: EntryInput, now: number, before?: Transaction) {
+  const note = checkBasics(input, now)
 
   const balanceChanged =
     !before || before.amountSen !== input.amountSen || before.date !== input.date || before.accountId !== input.accountId
@@ -50,13 +87,16 @@ async function checkEntry(db: LedgerDB, input: EntryInput, now: number, before?:
     await checkAccountActive(db, input.accountId)
     if (before) await checkAccountActive(db, before.accountId)
   }
+  if (before) {
+    const refunds = await refundsFor(db, before.id).filter((t) => t.deletedAt === null).toArray()
+    const refunded = sumSen(refunds)
+    rule(input.amountSen >= refunded, `已经退了 ${formatRM(refunded)}，金额不能改到比它低`)
+    rule(refunds.every((t) => t.date >= input.date), '日期不能晚于退款日期')
+  }
 
   const category = await db.categories.get(input.categoryId)
   rule(category && category.kind === input.type, '请选择分类')
   rule(category.archivedAt === null || before?.categoryId === category.id, `分类「${category.name}」已停用`)
-
-  const note = input.note.trim()
-  rule([...note].length <= 200, '备注最多 200 字')
 
   const isOuting = input.type === 'expense' && (category.systemKey === 'play' || input.isOuting)
   const tripId = isOuting && input.tripName.trim() !== '' ? await findOrCreateTrip(db, input.tripName, now) : null
@@ -73,9 +113,7 @@ export function createEntry(db: LedgerDB, id: string, input: EntryInput, now = D
     if (await db.transactions.get(id)) return
     const fields = await checkEntry(db, input, now)
     await db.transactions.add({
-      id, type: input.type, ...fields,
-      toAccountId: null, personId: null, splitExpenseId: null, forgivenAt: null,
-      originalTransactionId: null, parentTransferId: null, deletedAt: null, createdAt: now,
+      ...NO_LINKS, id, type: input.type, ...fields, createdAt: now,
     })
     await db.settings.update('main', input.type === 'expense'
       ? { lastExpenseAccountId: input.accountId }
@@ -85,19 +123,34 @@ export function createEntry(db: LedgerDB, id: string, input: EntryInput, now = D
 
 export function updateEntry(db: LedgerDB, id: string, input: EntryInput, now = Date.now()): Promise<void> {
   return ledgerWrite(db, now, async () => {
-    const before = await db.transactions.get(id)
-    rule(before && before.deletedAt === null, '这笔记录已经被删除')
-    rule(before.type === input.type, '不能改变记录的类型，请删除后重新记')
+    const before = await getEditable(db, id, input.type)
+    rule(before.parentTransferId === null, '手续费跟着转账，请修改那笔转账')
     await db.transactions.update(id, await checkEntry(db, input, now, before))
   })
+}
+
+/** 转账和它的手续费永远一起删除、恢复和清除。 */
+async function withFee(db: LedgerDB, tx: Transaction): Promise<Transaction[]> {
+  rule(tx.parentTransferId === null, '手续费跟着转账，请操作那笔转账')
+  return tx.type === 'transfer'
+    ? [tx, ...await db.transactions.where('parentTransferId').equals(tx.id).toArray()]
+    : [tx]
+}
+
+async function checkAccountsActive(db: LedgerDB, tx: Transaction) {
+  await checkAccountActive(db, tx.accountId)
+  await checkAccountActive(db, tx.toAccountId)
 }
 
 export function trashTransaction(db: LedgerDB, id: string, now = Date.now()): Promise<void> {
   return ledgerWrite(db, now, async () => {
     const tx = await db.transactions.get(id)
     if (!tx || tx.deletedAt !== null) return
-    await checkAccountActive(db, tx.accountId)
-    await db.transactions.update(id, { deletedAt: now, updatedAt: now })
+    const records = await withFee(db, tx)
+    await checkAccountsActive(db, tx)
+    const refunds = await refundsFor(db, id).filter((t) => t.deletedAt === null).count()
+    rule(refunds === 0, '这笔支出有退款，要先删除退款')
+    for (const record of records) await db.transactions.update(record.id, { deletedAt: now, updatedAt: now })
   })
 }
 
@@ -106,9 +159,18 @@ export function restoreTransaction(db: LedgerDB, id: string, now = Date.now()): 
     const tx = await db.transactions.get(id)
     rule(tx, '这笔记录已经被永久清除')
     if (tx.deletedAt === null) return
-    await checkAccountActive(db, tx.accountId)
-    await db.transactions.update(id, { deletedAt: null, updatedAt: now })
+    const records = await withFee(db, tx)
+    await checkAccountsActive(db, tx)
+    if (tx.type === 'refund') await checkRefundFits(db, tx)
+    for (const record of records) await db.transactions.update(record.id, { deletedAt: null, updatedAt: now })
   })
+}
+
+/** 清除记录，连同它的手续费和退款。 */
+async function purge(db: LedgerDB, ids: string[]) {
+  await db.transactions.where('parentTransferId').anyOf(ids).delete()
+  await db.transactions.where('originalTransactionId').anyOf(ids).delete()
+  await db.transactions.bulkDelete(ids)
 }
 
 /** 永久清除，只能清回收站里的。 */
@@ -117,15 +179,16 @@ export function purgeTransaction(db: LedgerDB, id: string, now = Date.now()): Pr
     const tx = await db.transactions.get(id)
     if (!tx) return
     rule(tx.deletedAt !== null, '这笔记录不在回收站里')
-    await db.transactions.delete(id)
+    await withFee(db, tx)
+    await purge(db, [id])
   })
 }
 
 /** 每次打开 App 时清掉在回收站满 30 天的记录。 */
-export async function purgeExpired(db: LedgerDB, now = Date.now()): Promise<number> {
-  const expired = () => db.transactions.where('deletedAt').belowOrEqual(now - TRASH_DAYS * DAY_MS)
-  if ((await expired().count()) === 0) return 0
-  return ledgerWrite(db, now, () => expired().delete())
+export async function purgeExpired(db: LedgerDB, now = Date.now()): Promise<void> {
+  const expired = () => db.transactions.where('deletedAt').belowOrEqual(now - TRASH_DAYS * DAY_MS).primaryKeys()
+  if ((await expired()).length === 0) return
+  await ledgerWrite(db, now, async () => purge(db, await expired()))
 }
 
 export function trashDaysLeft(deletedAt: number, now = Date.now()): number {

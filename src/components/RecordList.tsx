@@ -7,7 +7,7 @@ import { RecordRow } from './RecordRow'
 const PAGE_SIZE = 100
 
 /** 按日期分组的记录，新的在前；记录很多时分批显示。 */
-export function RecordList({ transactions }: { transactions: Transaction[] }) {
+export function RecordList({ transactions, accountId }: { transactions: Transaction[]; accountId?: string }) {
   const [limit, setLimit] = useState(PAGE_SIZE)
   const days = useMemo(() => {
     const groups = new Map<string, Transaction[]>()
@@ -22,7 +22,7 @@ export function RecordList({ transactions }: { transactions: Transaction[] }) {
       {days.map(([date, items]) => (
         <section key={date} className="day">
           <h2>{dayLabel(date)}</h2>
-          <div className="panel">{items.map((tx) => <RecordRow key={tx.id} tx={tx} />)}</div>
+          <div className="panel">{items.map((tx) => <RecordRow key={tx.id} tx={tx} accountId={accountId} />)}</div>
         </section>
       ))}
       {transactions.length > limit && (

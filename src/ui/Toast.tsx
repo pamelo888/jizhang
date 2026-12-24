@@ -3,7 +3,7 @@ import { explainError } from '../actions/core'
 
 interface Toast {
   text: string
-  undo?: () => Promise<void>
+  action?: { label: string; run: () => Promise<void> | void }
 }
 
 const ToastContext = createContext<(toast: Toast) => void>(() => {})
@@ -14,14 +14,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!toast) return
-    const timer = setTimeout(() => setToast(null), toast.undo ? 7000 : 3500)
+    const timer = setTimeout(() => setToast(null), toast.action ? 7000 : 3500)
     return () => clearTimeout(timer)
   }, [toast])
 
-  const undo = async () => {
+  const act = async () => {
+    setToast(null)
     try {
-      await toast!.undo!()
-      setToast({ text: '已撤销' })
+      await toast!.action!.run()
     } catch (error) {
       setToast({ text: explainError(error) })
     }
@@ -34,7 +34,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toast && (
           <div className="toast">
             <span>{toast.text}</span>
-            {toast.undo && <button type="button" onClick={() => void undo()}>撤销</button>}
+            {toast.action && <button type="button" onClick={() => void act()}>{toast.action.label}</button>}
           </div>
         )}
       </div>

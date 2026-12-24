@@ -15,6 +15,8 @@ export interface Ledger {
   transactions: Transaction[]
   /** 含回收站。 */
   allTransactions: Transaction[]
+  /** 含回收站。 */
+  transactionById: Map<string, Transaction>
   trips: Trip[]
   tripById: Map<string, Trip>
   balances: Map<string, number>
@@ -55,6 +57,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       accountById: byId(accounts),
       categoryById: byId(categories),
       transactions: allTransactions.filter((t) => t.deletedAt === null),
+      transactionById: byId(allTransactions),
       tripById: byId(trips),
       balances: accountBalances(accounts, allTransactions),
       rm: (sen) => (hide ? '••••' : formatRM(sen)),

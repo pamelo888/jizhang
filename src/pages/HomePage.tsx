@@ -44,7 +44,7 @@ export function HomePage() {
       </ul>
 
       <dl className="month">
-        <div><dt>本月支出</dt><dd>{rm(month.expenseSen)}</dd></div>
+        <div><dt>{month.expenseSen < 0 ? '本月净退款' : '本月支出'}</dt><dd>{rm(Math.abs(month.expenseSen))}</dd></div>
         <div><dt>本月收入</dt><dd>{rm(month.incomeSen)}</dd></div>
       </dl>
 

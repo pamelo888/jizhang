@@ -72,3 +72,23 @@ export function newestFirst(a: Transaction, b: Transaction): number {
   if (a.date !== b.date) return a.date < b.date ? 1 : -1
   return b.createdAt - a.createdAt
 }
+
+/** 某笔支出的有效退款。 */
+export function refundsOf(transactions: Transaction[], expenseId: string): Transaction[] {
+  return transactions.filter(
+    (t) => t.type === 'refund' && t.originalTransactionId === expenseId && t.deletedAt === null)
+}
+
+export function sumSen(transactions: Pick<Transaction, 'amountSen'>[]): number {
+  return transactions.reduce((sum, t) => sum + t.amountSen, 0)
+}
+
+/** 最近一次有差额的对账日期。那次的差额可能已经包含了更早的漏记。 */
+export function lastAdjustmentDate(transactions: Transaction[], accountId: string): string | null {
+  let latest: string | null = null
+  for (const t of transactions) {
+    if (t.type !== 'adjustment' || t.accountId !== accountId || t.deletedAt !== null) continue
+    if (latest === null || t.date > latest) latest = t.date
+  }
+  return latest
+}

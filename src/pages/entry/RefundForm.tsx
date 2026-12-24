@@ -48,6 +48,12 @@ export function RefundForm({ expenseId, heading, state, editing }: {
         <small>最多还能退 {rm(left)}。退款会减少退款当月的「{describe(original, ledger).title}」支出，不算收入。</small>
       </p>
       <AccountChips legend="退到哪个账户" accounts={selectableAccounts(ledger, editing?.accountId)} value={accountId} onChange={setAccountId} />
+      <p className="refund-target">
+        钱会退到<strong>{accountById.get(accountId)!.name}</strong>
+        {original.accountId !== null && (accountId === original.accountId
+          ? '（原来付款的账户）。退到别处的话，请在上面改选。'
+          : `，原来是用${accountById.get(original.accountId)!.name}付的。`)}
+      </p>
       <Notices items={notices} />
       <DateNote draft={draft} change={change} min={original.date} />
     </AmountForm>

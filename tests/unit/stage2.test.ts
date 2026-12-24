@@ -9,6 +9,7 @@ import {
   createEntry, purgeExpired, purgeTransaction, restoreTransaction, trashTransaction, updateEntry, type EntryInput,
 } from '../../src/actions/transactions'
 import { createTransfer, updateTransfer, type TransferInput } from '../../src/actions/transfers'
+import { createBackup, readBackup, restoreBackup } from '../../src/backup/backup'
 import { LedgerDB } from '../../src/db/db'
 import { accountBalances, disposableTotal, lastAdjustmentDate, monthSummary } from '../../src/domain/ledger'
 
@@ -37,6 +38,12 @@ const transfer = (changes: Partial<TransferInput> = {}): TransferInput => ({
 })
 const refund = (changes: Partial<RefundInput> = {}): RefundInput =>
   ({ amountSen: 3000, date: '2027-02-10', accountId: 'tng', note: '', ...changes })
+
+const dump = async (): Promise<Record<string, unknown[]>> => {
+  const tables: Record<string, unknown[]> = {}
+  for (const table of db.tables) tables[table.name] = await table.toArray()
+  return tables
+}
 
 async function row() {
   const accounts = await db.accounts.toArray()
@@ -290,5 +297,11 @@ it('随机操作后，余额等于逐笔加减的结果，归档账户始终为 
         }
       }
     }
+    // 不管怎么操作，导出的备份都通得过检查，恢复后完全一致。
+    const before = await dump()
+    await restoreBackup(db, await readBackup((await createBackup(db, 'test', JAN)).text))
+    const { settings, ...tables } = await dump()
+    expect({ ...tables, settings: before.settings }).toEqual(before)
+    expect(settings).toEqual([{ ...(before.settings![0] as object), lastBackupAt: JAN }])
   }), { numRuns: 60 })
 }, 60_000)

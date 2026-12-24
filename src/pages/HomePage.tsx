@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { updatePreferences } from '../actions/settings'
+import { daysWithoutBackup, snoozeBackup } from '../backup/backup'
 import { Icon } from '../components/Icon'
 import { Page } from '../components/Page'
 import { RecordRow } from '../components/RecordRow'
@@ -14,6 +15,7 @@ export function HomePage() {
   const month = monthSummary(transactions, monthOf(todayInMalaysia()))
   const recent = [...transactions].sort(newestFirst).slice(0, 5)
   const hidden = settings.hideAmounts
+  const backupDays = daysWithoutBackup(settings, Math.min(...accounts.map((a) => a.createdAt)), Date.now())
 
   return (
     <Page title="记账" action={
@@ -42,6 +44,16 @@ export function HomePage() {
         ))}
         <li><Link className="card card-add" to="/accounts/new"><Icon name="plus" />添加账户</Link></li>
       </ul>
+
+      {backupDays !== null && (
+        <div className="hint-box backup-reminder" role="note">
+          <p>已经 {backupDays} 天没有备份了。手机丢了的话，这几天的账就找不回来。</p>
+          <div className="button-row">
+            <Link className="button primary" to="/backup">去备份</Link>
+            <button type="button" onClick={() => void snoozeBackup(db)}>3 天后再提醒</button>
+          </div>
+        </div>
+      )}
 
       <dl className="month">
         <div><dt>{month.expenseSen < 0 ? '本月净退款' : '本月支出'}</dt><dd>{rm(Math.abs(month.expenseSen))}</dd></div>

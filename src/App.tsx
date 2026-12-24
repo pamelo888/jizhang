@@ -7,6 +7,7 @@ import { UpdateNotice } from './components/UpdateNotice'
 import { db } from './db/db'
 import { AccountEditPage } from './pages/AccountEditPage'
 import { AccountPage } from './pages/AccountPage'
+import { BackupPage } from './pages/BackupPage'
 import { CategoriesPage, CategoryEditPage } from './pages/CategoriesPage'
 import { BudgetPage, StatsPage } from './pages/ComingPages'
 import { AccountsPage } from './pages/AccountsPage'
@@ -20,6 +21,7 @@ import { SetupPage } from './pages/SetupPage'
 import { TrashPage } from './pages/TrashPage'
 import { TripsPage } from './pages/TripsPage'
 import { LedgerProvider, useLedger } from './ui/LedgerContext'
+import { keepStorage } from './ui/files'
 import { ToastProvider } from './ui/Toast'
 
 export function App() {
@@ -49,7 +51,11 @@ function Shell() {
   // 要用大括号：新版 Chrome 的 scrollTo 会返回 Promise，不能当成 effect 的清理函数。
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
 
-  if (accounts.length === 0) return <main><SetupPage /></main>
+  // 开始有账目后，才请浏览器保留数据。
+  const hasLedger = accounts.length > 0
+  useEffect(() => { if (hasLedger) void keepStorage() }, [hasLedger])
+
+  if (!hasLedger) return <main><SetupPage /></main>
   if (launchToEntry) return <Navigate to="/new" replace state={{ launched: true }} />
 
   const onForm = pathname === '/new' || /\/(edit|refund|reconcile)$/.test(pathname)
@@ -76,6 +82,7 @@ function Shell() {
           <Route path="/categories/new" element={<CategoryEditPage />} />
           <Route path="/categories/:id" element={<CategoryEditPage />} />
           <Route path="/trips" element={<TripsPage />} />
+          <Route path="/backup" element={<BackupPage />} />
           <Route path="/trash" element={<TrashPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

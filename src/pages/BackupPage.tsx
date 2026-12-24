@@ -1,0 +1,76 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { createBackup, markBackedUp } from '../backup/backup'
+import { createCsv } from '../backup/csv'
+import { channel } from '../channel'
+import { FormError, Page } from '../components/Page'
+import { RestoreBackup } from '../components/RestoreBackup'
+import { db } from '../db/db'
+import { todayInMalaysia } from '../domain/date'
+import { downloadFile, keepStorage } from '../ui/files'
+import { useLedger } from '../ui/LedgerContext'
+import { dayLabel } from '../ui/text'
+import { useAction, useToast } from '../ui/Toast'
+
+export function BackupPage() {
+  const { settings, accounts, categories, transactions, allTransactions, trips } = useLedger()
+  const { busy, error, run } = useAction()
+  const [kept, setKept] = useState<boolean | null>(null)
+  const toast = useToast()
+  const navigate = useNavigate()
+
+  useEffect(() => { void keepStorage().then(setKept) }, [])
+
+  const exportBackup = () => void run(async () => {
+    const now = Date.now()
+    const { fileName, text } = await createBackup(db, channel, now)
+    downloadFile(fileName, text, 'application/json')
+    await markBackedUp(db, now)
+    toast({ text: `已导出「${fileName}」，请到「下载」里确认` })
+  })
+
+  const exportCsv = () => void run(async () => {
+    const people = await db.people.toArray()
+    const text = createCsv({ accounts, categories, transactions: allTransactions, trips, people })
+    downloadFile(`记账明细-${todayInMalaysia()}.csv`, text, 'text/csv;charset=utf-8')
+  })
+
+  return (
+    <Page title="备份与恢复" back="/settings">
+      <section className="backup-section">
+        <h2>导出备份</h2>
+        <p className="muted">
+          账本只存在这台设备上。手机丢了或清除了浏览器数据，只能靠备份找回，所以导出后请再存一份到 Google Drive 等手机以外的地方。
+        </p>
+        <dl className="status-list">
+          <div>
+            <dt>上次备份</dt>
+            <dd>{settings.lastBackupAt === null ? '还没有备份过' : dayLabel(todayInMalaysia(settings.lastBackupAt))}</dd>
+          </div>
+          {kept !== null && (
+            <div>
+              <dt>防止浏览器自动清理</dt>
+              <dd data-status={kept ? 'ready' : undefined}>{kept ? '已开启' : '未开启，请把 App 添加到桌面'}</dd>
+            </div>
+          )}
+        </dl>
+        <button type="button" className="primary wide" disabled={busy} onClick={exportBackup}>导出备份</button>
+        <p className="muted">备份文件没有加密，拿到文件的人可以看到你的账目，请不要传给别人。</p>
+        <FormError text={error} />
+      </section>
+
+      <section className="backup-section">
+        <h2>从备份恢复</h2>
+        <RestoreBackup onExportFirst={exportBackup} onDone={() => void navigate('/', { replace: true })} />
+      </section>
+
+      <section className="backup-section">
+        <h2>导出 CSV</h2>
+        <p className="muted">用 Excel 查看明细，不包含回收站，也不能用来恢复。</p>
+        <button type="button" className="wide" disabled={busy || transactions.length === 0} onClick={exportCsv}>
+          {transactions.length === 0 ? '还没有记录可以导出' : '导出 CSV'}
+        </button>
+      </section>
+    </Page>
+  )
+}

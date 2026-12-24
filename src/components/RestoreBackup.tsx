@@ -1,0 +1,83 @@
+import { useState, type ChangeEvent } from 'react'
+import { rule } from '../actions/core'
+import { readBackup, restoreBackup, type Backup } from '../backup/backup'
+import { channel } from '../channel'
+import { db } from '../db/db'
+import { todayInMalaysia } from '../domain/date'
+import { accountBalances, disposableTotal } from '../domain/ledger'
+import { useLedger } from '../ui/LedgerContext'
+import { dayLabel } from '../ui/text'
+import { useAction, useToast } from '../ui/Toast'
+import { FormError } from './Page'
+
+const countRecords = (transactions: { deletedAt: number | null }[]) =>
+  transactions.filter((t) => t.deletedAt === null).length
+
+/** 选文件 → 检查并显示摘要 → 确认覆盖。 */
+export function RestoreBackup({ onExportFirst, onDone }: { onExportFirst?: () => void; onDone: () => void }) {
+  const { accounts, transactions, rm } = useLedger()
+  const [backup, setBackup] = useState<Backup | null>(null)
+  const { busy, error, run } = useAction()
+  const toast = useToast()
+
+  const choose = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setBackup(null)
+    void run(async () => {
+      rule(file.size < 100_000_000, '文件太大了，不是记账 App 的备份')
+      setBackup(await readBackup(await file.text()))
+    })
+  }
+
+  const restore = async () => {
+    if (await run(() => restoreBackup(db, backup!))) {
+      toast({ text: '已恢复' })
+      onDone()
+    }
+  }
+
+  if (!backup) {
+    return (
+      <>
+        <label className={busy ? 'button wide file-button busy' : 'button wide file-button'}>
+          {busy ? '正在检查…' : '选择备份文件'}
+          {/* 不限制文件类型：有些手机会把从 Drive 下载的 .json 显示成不能选。 */}
+          <input type="file" disabled={busy} onChange={choose} />
+        </label>
+        <FormError text={error} />
+      </>
+    )
+  }
+
+  const { data, exportedAt } = backup
+  const total = disposableTotal(data.accounts, accountBalances(data.accounts, data.transactions))
+  return (
+    <div className="restore-summary">
+      <dl className="status-list">
+        <div><dt>备份日期</dt><dd>{dayLabel(todayInMalaysia(exportedAt))}</dd></div>
+        <div><dt>账户</dt><dd>{data.accounts.length} 个</dd></div>
+        <div><dt>记录</dt><dd>{countRecords(data.transactions)} 笔</dd></div>
+        <div><dt>可支配总额</dt><dd>{rm(total)}</dd></div>
+      </dl>
+      {backup.channel !== channel && (
+        <p className="hint-box" role="note">
+          这份备份来自{backup.channel === 'test' ? '测试版，里面可能不是真账' : '正式版'}，请确认没有选错文件。
+        </p>
+      )}
+      {accounts.length > 0 && (
+        <div className="hint-box" role="note">
+          <p>恢复会<strong>覆盖</strong>现在的整本账（{countRecords(transactions)} 笔记录），不会合并。</p>
+          {onExportFirst && <p><button type="button" onClick={onExportFirst}>先导出现在的账</button></p>}
+        </div>
+      )}
+      <FormError text={error} />
+      <div className="button-row">
+        <button type="button" className={accounts.length > 0 ? 'button-danger' : 'primary'} disabled={busy}
+          onClick={() => void restore()}>{accounts.length > 0 ? '确认覆盖' : '恢复这份备份'}</button>
+        <button type="button" disabled={busy} onClick={() => setBackup(null)}>取消</button>
+      </div>
+    </div>
+  )
+}

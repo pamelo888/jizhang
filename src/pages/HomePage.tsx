@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { updatePreferences } from '../actions/settings'
+import { driveFailureToShow, markSignedIn, shouldRemindSignIn } from '../backup/drive'
 import { daysWithoutBackup, snoozeBackup } from '../backup/backup'
 import { Icon } from '../components/Icon'
 import { Page } from '../components/Page'
@@ -11,11 +12,16 @@ import { useLedger } from '../ui/LedgerContext'
 import { dayLabel } from '../ui/text'
 
 export function HomePage() {
-  const { accounts, activeAccounts, balances, transactions, settings, rm, amount } = useLedger()
+  const { accounts, activeAccounts, balances, transactions, settings, drive, rm, amount } = useLedger()
   const month = monthSummary(transactions, monthOf(todayInMalaysia()))
   const recent = [...transactions].sort(newestFirst).slice(0, 5)
   const hidden = settings.hideAmounts
-  const backupDays = daysWithoutBackup(settings, Math.min(...accounts.map((a) => a.createdAt)), Date.now())
+  const now = Date.now()
+  // 自动备份成功也算备份过。
+  const lastBackupAt = Math.max(settings.lastBackupAt ?? 0, drive?.savedAt ?? 0) || null
+  const backupDays = daysWithoutBackup(
+    { ...settings, lastBackupAt }, Math.min(...accounts.map((a) => a.createdAt)), now)
+  const driveFailure = driveFailureToShow(drive, now)
 
   return (
     <Page title="记账" action={
@@ -51,6 +57,22 @@ export function HomePage() {
           <div className="button-row">
             <Link className="button primary" to="/backup">去备份</Link>
             <button type="button" onClick={() => void snoozeBackup(db)}>3 天后再提醒</button>
+          </div>
+        </div>
+      )}
+
+      {driveFailure && (
+        <div className="hint-box backup-reminder" role="note">
+          <p>自动备份已经超过一天没有成功。{driveFailure}。</p>
+          <div className="button-row"><Link className="button" to="/drive">查看自动备份</Link></div>
+        </div>
+      )}
+      {shouldRemindSignIn(drive, now) && (
+        <div className="hint-box backup-reminder" role="note">
+          <p>请登录一次备份用的 Google 账号。Google 可能会删除两年没有使用的账号，所以每半年提醒一次。</p>
+          <div className="button-row">
+            <a className="button" href="https://drive.google.com" target="_blank" rel="noreferrer">打开 Google Drive</a>
+            <button type="button" onClick={() => void markSignedIn(db)}>已登录</button>
           </div>
         </div>
       )}

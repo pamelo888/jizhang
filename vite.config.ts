@@ -31,7 +31,7 @@ export default defineConfig(({ mode }) => {
           id: base,
           name,
           short_name: name,
-          description: '记录收支、账户余额和欠款，数据只存在这台设备上',
+          description: '记录收支、账户余额和欠款，数据存在这台设备上',
           lang: 'zh-CN',
           start_url: base,
           scope: base,

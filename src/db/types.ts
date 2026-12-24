@@ -97,6 +97,20 @@ export interface Budget {
   baseSen: number | null
 }
 
+/** 自动备份到 Google Drive 的连接。只留在这台设备，不进备份文件。 */
+export interface DriveLink {
+  id: 'drive'
+  /** 连接码。 */
+  url: string
+  /** 这本账在 Drive 里的文件夹编号。清空或恢复后换新的，不会盖掉旧账本的备份。 */
+  ledgerId: string
+  savedAt: number
+  /** 已备份到哪一次改动，对应 Settings.lastChangeAt。null 表示这本账还没备份过。 */
+  savedChangeAt: number | null
+  failure: { since: number; at: number; message: string } | null
+  signInRemindedAt: number
+}
+
 export interface Settings {
   id: 'main'
   lastExpenseAccountId: string | null

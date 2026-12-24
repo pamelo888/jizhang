@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { createBackup, markBackedUp } from '../backup/backup'
 import { createCsv } from '../backup/csv'
 import { channel } from '../channel'
@@ -40,7 +40,8 @@ export function BackupPage() {
       <section className="backup-section">
         <h2>导出备份</h2>
         <p className="muted">
-          账本只存在这台设备上。手机丢了或清除了浏览器数据，只能靠备份找回，所以导出后请再存一份到 Google Drive 等手机以外的地方。
+          账本存在这台设备上。手机丢了或清除了浏览器数据，只能靠备份找回，所以导出后请再存一份到手机以外的地方。
+          不想每次动手，可以设置<Link to="/drive">自动备份</Link>。
         </p>
         <dl className="status-list">
           <div>

@@ -1,6 +1,6 @@
 # 记账
 
-个人使用的网页记账 App。账目只存在使用者自己的浏览器里，不会上传。**这个仓库是公开的，不要放入真实账目或备份文件。**
+个人使用的网页记账 App。账目存在使用者自己的浏览器里；使用者可以自行连接，自动备份到自己的 Google Drive。**这个仓库是公开的，不要放入真实账目、备份文件或 Google Drive 的连接码。**
 
 - 正式版：https://pamelo888.github.io/jizhang/
 - 测试版：https://pamelo888.github.io/jizhang/test/
@@ -26,6 +26,8 @@ npm run test:e2e                                 # 真实浏览器测试，要�
 | `src/domain/` | 金额、日期等纯计算，不碰界面和数据库 |
 | `src/db/` | 数据结构和 IndexedDB |
 | `src/pages/`、`src/components/` | 界面 |
+| `src/backup/` | 备份、恢复、CSV 和自动备份 |
+| `google-drive/` | 放在备份账号里的脚本和[设置步骤](google-drive/README.md) |
 | `release/production-ref` | 正式版使用哪一次提交 |
 
 ## 发布

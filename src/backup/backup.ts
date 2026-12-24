@@ -21,7 +21,7 @@ async function checksum(data: unknown): Promise<string> {
   return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
-/** 在同一个事务里读出所有表，保证彼此对得上。 */
+/** 在同一个事务里读出整本账，保证彼此对得上。不含 Drive 的连接码。 */
 function readAll(db: LedgerDB): Promise<LedgerData> {
   return db.transaction('r', db.tables, async () => ({
     accounts: await db.accounts.toArray(),
@@ -37,14 +37,18 @@ function readAll(db: LedgerDB): Promise<LedgerData> {
 
 export async function createBackup(
   db: LedgerDB, channel: Channel, now = Date.now(),
-): Promise<{ fileName: string; text: string }> {
+): Promise<{ fileName: string; text: string; changeAt: number | null }> {
   const data = await readAll(db)
   const text = JSON.stringify({
     app: 'jizhang', format: BACKUP_FORMAT, channel, exportedAt: now, checksum: await checksum(data), data,
   })
   // 导出前先用恢复时的规则检查一遍，不让用户拿到一份恢复不了的备份。
   await readBackup(text)
-  return { fileName: `记账${channel === 'test' ? '测试' : ''}备份-${todayInMalaysia(now)}.json`, text }
+  return {
+    fileName: `记账${channel === 'test' ? '测试' : ''}备份-${todayInMalaysia(now)}.json`,
+    text,
+    changeAt: data.settings.lastChangeAt,
+  }
 }
 
 export async function markBackedUp(db: LedgerDB, now: number): Promise<void> {
@@ -84,7 +88,7 @@ export async function readBackup(text: string): Promise<Backup> {
 export async function restoreBackup(db: LedgerDB, backup: Backup): Promise<void> {
   const { settings, ...tables } = backup.data
   await db.transaction('rw', db.tables, async () => {
-    for (const table of db.tables) await table.clear()
+    await db.clearLedger()
     await db.accounts.bulkAdd(tables.accounts)
     await db.categories.bulkAdd(tables.categories)
     await db.transactions.bulkAdd(tables.transactions)

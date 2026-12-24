@@ -10,6 +10,12 @@ export const MONEY_ERRORS: Record<MoneyError, string> = {
   tooLarge: '金额太大了，最多 9,999,999.99',
 }
 
+/** `今天 20:05`，按马来西亚时间。 */
+export function timeLabel(time: number): string {
+  const clock = new Date(time).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit' })
+  return `${dayLabel(todayInMalaysia(time))} ${clock}`
+}
+
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
 
 /** `2027-01-10` → `今天`、`1月9日 星期六`，不是今年时加上年份。 */

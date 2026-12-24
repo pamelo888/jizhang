@@ -1,0 +1,43 @@
+import { useEffect, useRef } from 'react'
+import { backUpToDrive, needsUpload } from '../backup/drive'
+import { channel } from '../channel'
+import { db } from '../db/db'
+import { useLedger } from '../ui/LedgerContext'
+
+const AFTER_OPEN_MS = 2_000
+const AFTER_CHANGE_MS = 30_000
+const AFTER_FAILURE_MS = 5 * 60_000
+
+/** 同一时间只上传一次，开着几个标签页也一样。 */
+function upload() {
+  if (!navigator.onLine) return
+  void navigator.locks.request(`${db.name}-drive`, { ifAvailable: true }, async (lock) => {
+    if (lock) await backUpToDrive(db, channel)
+  }).catch(console.error)
+}
+
+/** 有改动就自动备份到 Drive：打开 App 时、改动约半分钟后、恢复网络时，以及离开 App 的那一刻。 */
+export function AutoBackup() {
+  const { drive, settings } = useLedger()
+  const opening = useRef(true)
+  const pending = needsUpload(drive, settings)
+  const failedAt = drive?.failure?.at
+
+  useEffect(() => {
+    const delay = opening.current ? AFTER_OPEN_MS : failedAt ? AFTER_FAILURE_MS : AFTER_CHANGE_MS
+    if (!pending) {
+      opening.current = false
+      return
+    }
+    const timer = setTimeout(() => { opening.current = false; upload() }, delay)
+    window.addEventListener('online', upload)
+    document.addEventListener('visibilitychange', upload)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('online', upload)
+      document.removeEventListener('visibilitychange', upload)
+    }
+  }, [pending, settings.lastChangeAt, drive?.savedChangeAt, failedAt])
+
+  return null
+}

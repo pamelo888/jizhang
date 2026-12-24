@@ -14,7 +14,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!toast) return
-    const timer = setTimeout(() => setToast(null), toast.action ? 7000 : 3500)
+    const timer = setTimeout(() => setToast(null), toast.action || toast.text.length > 30 ? 7000 : 3500)
     return () => clearTimeout(timer)
   }, [toast])
 

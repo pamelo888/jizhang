@@ -85,6 +85,7 @@ function findProblem(data: LedgerData): string | null {
   if (![data.accounts, data.people, data.trips].every((rows) => unique(rows.map((r) => r.name)))) return '名称重复'
   if (!unique(data.categories.map((c) => `${c.kind}:${c.name}`))) return '分类重复'
   if (!unique(data.budgetCycles.map((c) => c.effectiveFrom))) return '预算周期重复'
+  if (data.budgetCycles.some((c) => c.kind === 'week' && c.startDay > 7)) return '预算周期不对'
   if (!unique(data.budgets.map((b) => `${b.scope}:${b.effectiveFrom}`))) return '预算重复'
   if (!data.accounts.some((a) => a.archivedAt === null)) return '没有使用中的账户'
   for (const key of ['eat', 'play', 'fee']) {

@@ -106,7 +106,7 @@ test('补记开始日期之前的支出：说明只进统计，余额不变', as
   await amountInput(page).fill('10')
   await page.getByRole('button', { name: '吃' }).click()
   await page.getByLabel('日期').fill('2020-01-01')
-  await expect(page.getByText(/只进统计，余额不变/)).toBeVisible()
+  await expect(page.getByText(/它的余额不变，支出和收入仍会进统计/)).toBeVisible()
   await save(page)
   await expect(total(page)).toContainText('RM210.00')
 })

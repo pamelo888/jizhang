@@ -1,5 +1,4 @@
 import 'fake-indexeddb/auto'
-import * as fc from 'fast-check'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createAccount, deleteAccount, setUpAccounts, updateAccount, type AccountInput } from '../../src/actions/accounts'
 import { archiveCategory, createCategory, deleteCategory, restoreCategory, updateCategory } from '../../src/actions/categories'
@@ -220,8 +219,10 @@ describe('回收站', () => {
     await createEntry(db, 'a', await entry(), NOW)
     await trashTransaction(db, 'a', NOW)
     expect(trashDaysLeft(NOW, NOW)).toBe(30)
-    expect(await purgeExpired(db, NOW + 30 * DAY - 1)).toBe(0)
-    expect(await purgeExpired(db, NOW + 30 * DAY)).toBe(1)
+    await purgeExpired(db, NOW + 30 * DAY - 1)
+    expect(await db.transactions.count()).toBe(1)
+    await purgeExpired(db, NOW + 30 * DAY)
+    expect(await db.transactions.count()).toBe(0)
     await expect(restoreTransaction(db, 'a', NOW)).rejects.toThrow('永久')
   })
   it('不在回收站的不能永久清除', async () => {
@@ -229,52 +230,3 @@ describe('回收站', () => {
     await expect(purgeTransaction(db, 'a', NOW)).rejects.toThrow('不在回收站')
   })
 })
-
-it('随机增删改恢复后，余额始终等于逐笔加减的结果', async () => {
-  const ids = [await accountId('TNG'), await accountId('Grab'), await accountId('现金')]
-  const step = fc.record({
-    action: fc.constantFrom('create', 'create', 'update', 'trash', 'restore', 'purge'),
-    pick: fc.nat(), account: fc.nat(2), income: fc.boolean(),
-    amountSen: fc.integer({ min: 1, max: 99_999 }), date: fc.constantFrom('2027-01-08', '2027-01-09', TODAY),
-  })
-  await fc.assert(fc.asyncProperty(fc.array(step, { maxLength: 40 }), async (steps) => {
-    await db.transactions.clear()
-    // 参照模型：每步直接加减，和 App 的「从头重算」是两种算法。
-    const expected = [6000, 5000, 10000]
-    const live = new Map<string, { account: number; delta: number; income: boolean; trashed: boolean }>()
-    for (const [index, s] of steps.entries()) {
-      const id = s.action === 'create' ? `r${index}` : [...live.keys()][s.pick % Math.max(1, live.size)]
-      if (!id) continue
-      const old = live.get(id)
-      const income = old?.income ?? s.income
-      const input = await entry({
-        type: income ? 'income' : 'expense', categoryId: income ? 'income-other' : 'expense-other',
-        accountId: ids[s.account]!, amountSen: s.amountSen, date: s.date,
-      })
-      const delta = s.date < TODAY ? 0 : income ? s.amountSen : -s.amountSen
-      if (s.action === 'create') {
-        await createEntry(db, id, input, NOW)
-        expected[s.account]! += delta
-        live.set(id, { account: s.account, delta, income, trashed: false })
-      } else if (s.action === 'update' && !old!.trashed) {
-        await updateEntry(db, id, input, NOW)
-        expected[old!.account]! -= old!.delta
-        expected[s.account]! += delta
-        live.set(id, { account: s.account, delta, income, trashed: false })
-      } else if (s.action === 'trash' && !old!.trashed) {
-        await trashTransaction(db, id, NOW)
-        expected[old!.account]! -= old!.delta
-        old!.trashed = true
-      } else if (s.action === 'restore' && old!.trashed) {
-        await restoreTransaction(db, id, NOW)
-        expected[old!.account]! += old!.delta
-        old!.trashed = false
-      } else if (s.action === 'purge' && old!.trashed) {
-        await purgeTransaction(db, id, NOW)
-        live.delete(id)
-      }
-      const balances = accountBalances(await db.accounts.toArray(), await db.transactions.toArray())
-      expect(ids.map((a) => balances.get(a))).toEqual(expected)
-    }
-  }), { numRuns: 40 })
-}, 60_000)

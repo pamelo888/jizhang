@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router'
-import { ACCOUNT_COLORS, createAccount, deleteAccount, updateAccount } from '../actions/accounts'
+import { Link, useNavigate, useParams } from 'react-router'
+import { ACCOUNT_COLORS, archiveAccount, createAccount, deleteAccount, updateAccount } from '../actions/accounts'
 import { rule } from '../actions/core'
 import { BalanceInput } from '../components/BalanceInput'
 import { FormError, Page } from '../components/Page'
@@ -23,7 +23,7 @@ export function AccountEditPage() {
 }
 
 function AccountForm({ id }: { id: string | undefined }) {
-  const { accounts, accountById, allTransactions } = useLedger()
+  const { accounts, accountById, allTransactions, balances, rm } = useLedger()
   const account = id ? accountById.get(id) : undefined
   const [newId] = useState(() => crypto.randomUUID())
   const [name, setName] = useState(account?.name ?? '')
@@ -46,6 +46,13 @@ function AccountForm({ id }: { id: string | undefined }) {
       await (account ? updateAccount(db, account.id, input) : createAccount(db, newId, input))
     })
     if (saved) goBack()
+  }
+
+  const archive = async () => {
+    if (await run(() => archiveAccount(db, account!.id))) {
+      toast({ text: `已归档「${account!.name}」，可以在设置的「账户」里恢复` })
+      void navigate('/', { replace: true })
+    }
   }
 
   const remove = async () => {
@@ -84,6 +91,17 @@ function AccountForm({ id }: { id: string | undefined }) {
         {account && !locked && (
           <button type="button" className="danger-text wide" disabled={busy} onClick={() => void remove()}>删除账户</button>
         )}
+        {account && locked && account.archivedAt === null && (balances.get(account.id) === 0 ? (
+          <>
+            <button type="button" className="wide" disabled={busy} onClick={() => void archive()}>归档账户</button>
+            <p className="muted">不再用这个账户时可以归档。旧记录都会保留，随时可以恢复。</p>
+          </>
+        ) : (
+          <p className="muted">
+            不再用这个账户？里面还有 {rm(balances.get(account.id)!)}，余额为 0 才能归档。
+            可以先把钱转走，或<Link to={`/accounts/${account.id}/reconcile`}>对账</Link>成 0。
+          </p>
+        ))}
       </form>
     </Page>
   )

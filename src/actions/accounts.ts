@@ -1,7 +1,8 @@
 import type { LedgerDB } from '../db/db'
 import type { Account } from '../db/types'
 import { checkRecordDate, todayInMalaysia } from '../domain/date'
-import { MAX_AMOUNT_SEN } from '../domain/money'
+import { accountBalances } from '../domain/ledger'
+import { formatRM, MAX_AMOUNT_SEN } from '../domain/money'
 import { cleanName, ledgerWrite, rule } from './core'
 
 export const ACCOUNT_COLORS = ['#1f6fb5', '#c98a00', '#2c7a55', '#7a5fd0', '#c2543f', '#2f7f92', '#6b7280']
@@ -23,7 +24,7 @@ function checkOpening(input: Pick<AccountInput, 'openingBalanceSen' | 'openingDa
 
 async function checkNameFree(db: LedgerDB, name: string, ownId?: string) {
   const same = await db.accounts.where('name').equals(name).first()
-  rule(!same || same.id === ownId, `已经有叫「${name}」的账户`)
+  rule(!same || same.id === ownId, `已经有叫「${name}」的账户${same?.archivedAt ? '，已归档' : ''}`)
 }
 
 async function insert(db: LedgerDB, id: string, input: AccountInput, now: number) {
@@ -87,6 +88,7 @@ export function updateAccount(db: LedgerDB, id: string, input: AccountInput, now
     const openingChanged =
       input.openingBalanceSen !== account.openingBalanceSen || input.openingDate !== account.openingDate
     if (openingChanged) {
+      rule(account.archivedAt === null, '这个账户已归档，要先恢复才能改余额')
       checkOpening(input, now)
       rule(!(await accountHasRecords(db, id)), '已经有记录的账户，不能改初始余额和开始日期')
     }
@@ -102,13 +104,36 @@ export function updateAccount(db: LedgerDB, id: string, input: AccountInput, now
   })
 }
 
+async function checkNotLast(db: LedgerDB, id: string) {
+  const others = await db.accounts.filter((a) => a.id !== id && a.archivedAt === null).count()
+  rule(others > 0, '至少要保留一个账户')
+}
+
+/** 余额为 0 才能归档，之后它的余额不会再变。 */
+export function archiveAccount(db: LedgerDB, id: string, now = Date.now()): Promise<void> {
+  return ledgerWrite(db, now, async () => {
+    const account = await db.accounts.get(id)
+    rule(account, '这个账户已经不存在')
+    if (account.archivedAt !== null) return
+    await checkNotLast(db, id)
+    const balance = accountBalances([account], await db.transactions.toArray()).get(id)!
+    rule(balance === 0, `还有 ${formatRM(balance)}，余额为 0 才能归档`)
+    await db.accounts.update(id, { archivedAt: now, updatedAt: now })
+  })
+}
+
+export function restoreAccount(db: LedgerDB, id: string, now = Date.now()): Promise<void> {
+  return ledgerWrite(db, now, async () => {
+    await db.accounts.update(id, { archivedAt: null, updatedAt: now })
+  })
+}
+
 export function deleteAccount(db: LedgerDB, id: string, now = Date.now()): Promise<void> {
   return ledgerWrite(db, now, async () => {
     const account = await db.accounts.get(id)
     if (!account) return
     rule(!(await accountHasRecords(db, id)), '这个账户有记录（包括回收站里的），不能删除')
-    const others = await db.accounts.filter((a) => a.id !== id && a.archivedAt === null).count()
-    rule(others > 0, '至少要保留一个账户')
+    await checkNotLast(db, id)
     await db.accounts.delete(id)
   })
 }

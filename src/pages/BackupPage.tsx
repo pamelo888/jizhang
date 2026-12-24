@@ -4,6 +4,7 @@ import { createBackup, markBackedUp } from '../backup/backup'
 import { createCsv } from '../backup/csv'
 import { channel } from '../channel'
 import { FormError, Page } from '../components/Page'
+import { PhotoBackup } from '../components/PhotoBackup'
 import { RestoreBackup } from '../components/RestoreBackup'
 import { db } from '../db/db'
 import { todayInMalaysia } from '../domain/date'
@@ -63,6 +64,11 @@ export function BackupPage() {
       <section className="backup-section">
         <h2>从备份恢复</h2>
         <RestoreBackup onExportFirst={exportBackup} onDone={() => void navigate('/', { replace: true })} />
+      </section>
+
+      <section className="backup-section">
+        <h2>照片</h2>
+        <PhotoBackup />
       </section>
 
       <section className="backup-section">

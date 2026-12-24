@@ -67,6 +67,8 @@ export interface Transaction extends Timestamps {
   /** 只有手续费支出：所属转账。 */
   parentTransferId: string | null
   note: string
+  /** 只有支出可以有，最多 3 张。照片本身在 photos 和 photoFiles 表。 */
+  photoIds: string[]
   /** 进入回收站的时间。 */
   deletedAt: number | null
 }
@@ -95,6 +97,25 @@ export interface Budget {
   effectiveFrom: string
   /** null 表示从该期起关闭。 */
   baseSen: number | null
+}
+
+/**
+ * 照片的小图。照片不进账本的备份文件，要单独导出或上传。
+ * 大图放在另一张表，列表只要读小图。
+ */
+export interface Photo {
+  id: string
+  thumb: ArrayBuffer
+  createdAt: number
+  /** 已上传到 Drive 的哪一本账（ledgerId），空白表示还没上传。换了账本就会重新上传。 */
+  uploadedTo: string
+  /** 从什么时候起没有记录使用，只在恢复备份后才会发生。 */
+  unusedSince: number | null
+}
+
+export interface PhotoFile {
+  id: string
+  data: ArrayBuffer
 }
 
 /** 自动备份到 Google Drive 的连接。只留在这台设备，不进备份文件。 */

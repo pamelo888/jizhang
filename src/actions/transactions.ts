@@ -3,6 +3,7 @@ import type { Transaction } from '../db/types'
 import { checkRecordDate } from '../domain/date'
 import { sumSen } from '../domain/ledger'
 import { formatRM, MAX_AMOUNT_SEN } from '../domain/money'
+import { addPhotos, deletePhotos, MAX_PHOTOS, type NewPhoto } from '../photos/photos'
 import { cleanName, ledgerWrite, rule } from './core'
 
 export const TRASH_DAYS = 30
@@ -18,6 +19,10 @@ export interface EntryInput {
   /** 出行名称，空白表示不填；没有这个名称时自动建立。 */
   tripName: string
   note: string
+  /** 保存后要有的照片，按顺序。不填表示不改动。 */
+  photoIds?: string[]
+  /** `photoIds` 里还没存进数据库的照片。 */
+  newPhotos?: NewPhoto[]
 }
 
 export async function checkAccountActive(db: LedgerDB, accountId: string | null) {
@@ -51,7 +56,7 @@ export function checkBasics(input: { amountSen: number; date: string; note: stri
 /** 各类型用不到的关联字段。 */
 export const NO_LINKS = {
   toAccountId: null, categoryId: null, isOuting: false, tripId: null, personId: null, splitExpenseId: null,
-  forgivenAt: null, originalTransactionId: null, parentTransferId: null, deletedAt: null,
+  forgivenAt: null, originalTransactionId: null, parentTransferId: null, deletedAt: null, photoIds: [],
 } satisfies Partial<Transaction>
 
 export async function getEditable(db: LedgerDB, id: string, type: Transaction['type']): Promise<Transaction> {
@@ -77,7 +82,7 @@ export async function checkRefundFits(
   rule(refund.amountSen <= left, `最多还能退 ${formatRM(left)}`)
 }
 
-/** 检查输入，返回要写入的字段。`before` 是修改前的记录。 */
+/** 检查输入，存好出行和照片，返回要写入的字段。`before` 是修改前的记录。 */
 async function checkEntry(db: LedgerDB, input: EntryInput, now: number, before?: Transaction) {
   const note = checkBasics(input, now)
 
@@ -101,9 +106,18 @@ async function checkEntry(db: LedgerDB, input: EntryInput, now: number, before?:
   const isOuting = input.type === 'expense' && (category.systemKey === 'play' || input.isOuting)
   const tripId = isOuting && input.tripName.trim() !== '' ? await findOrCreateTrip(db, input.tripName, now) : null
 
+  const photoIds = input.photoIds ?? before?.photoIds ?? []
+  const newPhotos = input.newPhotos ?? []
+  rule(photoIds.length <= MAX_PHOTOS, `每笔最多 ${MAX_PHOTOS} 张照片`)
+  rule(photoIds.length === 0 || input.type === 'expense', '只有支出可以加照片')
+  const known = new Set([...(before?.photoIds ?? []), ...newPhotos.map((p) => p.id)])
+  rule(new Set(photoIds).size === photoIds.length && photoIds.every((id) => known.has(id)), '照片没有准备好，请重新选择')
+  await addPhotos(db, newPhotos.filter((p) => photoIds.includes(p.id)), now)
+  await deletePhotos(db, (before?.photoIds ?? []).filter((id) => !photoIds.includes(id)))
+
   return {
     amountSen: input.amountSen, date: input.date, accountId: input.accountId, categoryId: category.id,
-    isOuting, tripId, note, updatedAt: now,
+    isOuting, tripId, note, photoIds, updatedAt: now,
   }
 }
 
@@ -166,8 +180,10 @@ export function restoreTransaction(db: LedgerDB, id: string, now = Date.now()): 
   })
 }
 
-/** 清除记录，连同它的手续费和退款。 */
+/** 清除记录，连同它的手续费、退款和照片。 */
 async function purge(db: LedgerDB, ids: string[]) {
+  const records = await db.transactions.bulkGet(ids)
+  await deletePhotos(db, records.flatMap((t) => t?.photoIds ?? []))
   await db.transactions.where('parentTransferId').anyOf(ids).delete()
   await db.transactions.where('originalTransactionId').anyOf(ids).delete()
   await db.transactions.bulkDelete(ids)

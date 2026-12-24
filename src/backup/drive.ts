@@ -3,6 +3,7 @@ import type { Channel } from '../channel'
 import { newLedgerId, type LedgerDB } from '../db/db'
 import type { DriveLink, Settings } from '../db/types'
 import { todayInMalaysia } from '../domain/date'
+import { photoFileName } from '../photos/photos'
 import { createBackup } from './backup'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -18,14 +19,14 @@ export function parseConnectionCode(input: string): string {
 }
 
 /** 只有脚本明确回复「已存好」才算成功，其他情况一律抛出错误。 */
-async function send(url: string, ledgerId: string, fileName: string, file: string, now: number): Promise<void> {
+async function send(url: string, content: object, fileName: string): Promise<void> {
   let response: Response
   try {
     response = await fetch(url, {
       method: 'POST',
       // 用 text/plain，浏览器就不会先发一次脚本回答不了的询问。
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ ledgerId, date: todayInMalaysia(now), file }),
+      body: JSON.stringify(content),
       credentials: 'omit',
       signal: AbortSignal.timeout(60_000),
     })
@@ -48,7 +49,7 @@ export async function connectDrive(db: LedgerDB, channel: Channel, input: string
   const url = parseConnectionCode(input)
   const ledgerId = (await db.drive.get('drive'))?.ledgerId ?? newLedgerId(now)
   const { fileName, text, changeAt } = await createBackup(db, channel, now)
-  await send(url, ledgerId, fileName, text, now)
+  await send(url, { ledgerId, date: todayInMalaysia(now), file: text }, fileName)
   await db.drive.put({
     id: 'drive', url, ledgerId, savedAt: now, savedChangeAt: changeAt, failure: null, signInRemindedAt: now,
   })
@@ -63,7 +64,34 @@ export function needsUpload(link: DriveLink | null, settings: Pick<Settings, 'la
   return link !== null && link.savedChangeAt !== settings.lastChangeAt
 }
 
-/** 上传一次。返回失败原因，成功时返回 null。 */
+const photosToUpload = (db: LedgerDB, link: DriveLink) => db.photos.where('uploadedTo').notEqual(link.ledgerId)
+
+export function countPhotosToUpload(db: LedgerDB, link: DriveLink): Promise<number> {
+  return photosToUpload(db, link).count()
+}
+
+/** 一张一张传，中断了下次接着传。换了连接或账本就停下。 */
+async function uploadPhotos(db: LedgerDB, channel: Channel, link: DriveLink): Promise<void> {
+  for (const id of await photosToUpload(db, link).primaryKeys()) {
+    const current = await db.drive.get('drive')
+    if (current?.url !== link.url || current.ledgerId !== link.ledgerId) return
+    const file = await db.photoFiles.get(id)
+    if (!file) continue // 刚好被删除
+    const name = photoFileName(id)
+    await send(link.url, { ledgerId: link.ledgerId, channel, photo: { name, base64: toBase64(file.data) } }, name)
+    await db.photos.update(id, { uploadedTo: link.ledgerId })
+  }
+}
+
+function toBase64(data: ArrayBuffer): string {
+  let binary = ''
+  const bytes = new Uint8Array(data)
+  // 一次转太多会超出函数参数的上限。
+  for (let start = 0; start < bytes.length; start += 8192) binary += String.fromCharCode(...bytes.subarray(start, start + 8192))
+  return btoa(binary)
+}
+
+/** 上传一次：先账本，再还没传过的照片。返回失败原因，成功时返回 null。 */
 export async function backUpToDrive(db: LedgerDB, channel: Channel, now = Date.now()): Promise<string | null> {
   const link = await db.drive.get('drive')
   if (!link) return null
@@ -73,9 +101,14 @@ export async function backUpToDrive(db: LedgerDB, channel: Channel, now = Date.n
     .and((current) => current.url === link.url && current.ledgerId === link.ledgerId)
     .modify(changes)
   try {
-    const { fileName, text, changeAt } = await createBackup(db, channel, now)
-    await send(link.url, link.ledgerId, fileName, text, now)
-    await record({ savedAt: now, savedChangeAt: changeAt, failure: null })
+    // 只剩照片没传时，不用再传一次账本。
+    if (needsUpload(link, (await db.settings.get('main'))!) || await countPhotosToUpload(db, link) === 0) {
+      const { fileName, text, changeAt } = await createBackup(db, channel, now)
+      await send(link.url, { ledgerId: link.ledgerId, date: todayInMalaysia(now), file: text }, fileName)
+      await record({ savedAt: now, savedChangeAt: changeAt })
+    }
+    await uploadPhotos(db, channel, link)
+    await record({ failure: null })
     return null
   } catch (error) {
     if (!(error instanceof RuleError)) console.error(error)

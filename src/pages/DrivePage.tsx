@@ -1,6 +1,7 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type FormEvent } from 'react'
 import { rule } from '../actions/core'
-import { backUpToDrive, connectDrive, disconnectDrive, needsUpload } from '../backup/drive'
+import { backUpToDrive, connectDrive, countPhotosToUpload, disconnectDrive, needsUpload } from '../backup/drive'
 import { channel } from '../channel'
 import { FormError, Page } from '../components/Page'
 import { db } from '../db/db'
@@ -58,6 +59,7 @@ function Connected({ drive }: { drive: DriveLink }) {
   const { busy, error, setError, run } = useAction()
   const [leaving, setLeaving] = useState(false)
   const toast = useToast()
+  const photosLeft = useLiveQuery(() => countPhotosToUpload(db, drive), [drive.ledgerId]) ?? 0
   const pending = needsUpload(drive, settings) && accounts.length > 0
 
   const backUpNow = () => void run(async () => {
@@ -73,8 +75,10 @@ function Connected({ drive }: { drive: DriveLink }) {
         <div><dt>上次自动备份</dt><dd>{timeLabel(drive.savedAt)}</dd></div>
         <div>
           <dt>状态</dt>
-          <dd data-status={drive.failure ? 'unavailable' : pending ? undefined : 'ready'}>
-            {drive.failure ? '上次没有成功，会自动再试' : pending ? '有新改动，等一下会自动备份' : '全部已备份'}
+          <dd data-status={drive.failure ? 'unavailable' : pending || photosLeft > 0 ? undefined : 'ready'}>
+            {drive.failure ? '上次没有成功，会自动再试'
+              : pending ? '有新改动，等一下会自动备份'
+              : photosLeft > 0 ? `账本已备份，还有 ${photosLeft} 张照片要上传` : '全部已备份'}
           </dd>
         </div>
         <div><dt>存放位置</dt><dd>{FOLDER} / 账本 {drive.ledgerId}</dd></div>
@@ -87,7 +91,7 @@ function Connected({ drive }: { drive: DriveLink }) {
       </p>
       <p className="muted">
         要找回账本：用备份的 Google 账号打开 <a href="https://drive.google.com" target="_blank" rel="noreferrer">Google Drive</a>，
-        下载最新的文件，再到「备份与恢复」选择它。
+        下载最新的文件，再到「备份与恢复」选择它。照片在同一个地方的「照片」文件夹，整个下载就行。
       </p>
       {leaving ? (
         <div className="hint-box backup-reminder">

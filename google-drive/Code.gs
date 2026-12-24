@@ -52,7 +52,6 @@ function save(request) {
 
 /**
  * 存一张照片。照片不会改变，所以每张只传一次，不跟着每天的备份重传，也不会被清理。
- * App 还没有照片功能，先准备好，以后就不用重新设置脚本。
  */
 function savePhoto(request) {
   var name = String(request.photo.name)

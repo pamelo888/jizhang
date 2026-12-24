@@ -29,7 +29,7 @@ export function cleanName(name: string, what: string): string {
 export function explainError(error: unknown): string {
   if (error instanceof RuleError) return error.message
   const text = error instanceof Error ? `${error.name} ${error.message}` : ''
-  if (/quota/i.test(text)) return '手机空间不足，没有保存。请清出一些空间再试'
+  if (/quota/i.test(text)) return '手机空间不足，没有保存。请清出一些空间再试；有加照片的话，也可以先拿掉照片'
   console.error(error)
   return '没有保存成功，请再试一次'
 }

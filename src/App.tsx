@@ -11,10 +11,12 @@ import { AccountPage } from './pages/AccountPage'
 import { BackupPage } from './pages/BackupPage'
 import { CategoriesPage, CategoryEditPage } from './pages/CategoriesPage'
 import { BudgetPage, StatsPage } from './pages/ComingPages'
+import { AlbumPage } from './pages/AlbumPage'
 import { AccountsPage } from './pages/AccountsPage'
 import { EditRecordPage, NewRecordPage, NewRefundPage } from './pages/entry/EntryPages'
 import { DrivePage } from './pages/DrivePage'
 import { HomePage } from './pages/HomePage'
+import { PhotoPage } from './pages/PhotoPage'
 import { ReconcilePage } from './pages/ReconcilePage'
 import { RecordPage } from './pages/RecordPage'
 import { RecordsPage } from './pages/RecordsPage'
@@ -23,12 +25,13 @@ import { SetupPage } from './pages/SetupPage'
 import { TrashPage } from './pages/TrashPage'
 import { TripsPage } from './pages/TripsPage'
 import { LedgerProvider, useLedger } from './ui/LedgerContext'
+import { sweepUnusedPhotos } from './photos/photos'
 import { keepStorage } from './ui/files'
 import { ToastProvider } from './ui/Toast'
 
 export function App() {
   useEffect(() => {
-    purgeExpired(db).catch(console.error)
+    purgeExpired(db).then(() => sweepUnusedPhotos(db)).catch(console.error)
   }, [])
   return (
     <>
@@ -72,6 +75,8 @@ function Shell() {
           <Route path="/records/:id" element={<RecordPage />} />
           <Route path="/records/:id/edit" element={<EditRecordPage />} />
           <Route path="/records/:id/refund" element={<NewRefundPage />} />
+          <Route path="/records/:id/photos/:photoId" element={<PhotoPage />} />
+          <Route path="/album" element={<AlbumPage />} />
           <Route path="/new" element={<NewRecordPage />} />
           <Route path="/accounts" element={<AccountsPage />} />
           <Route path="/accounts/new" element={<AccountEditPage />} />

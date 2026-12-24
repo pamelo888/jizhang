@@ -1,6 +1,7 @@
 import * as z from 'zod/mini'
 import { isValidDate } from '../domain/date'
 import { MAX_AMOUNT_SEN } from '../domain/money'
+import { MAX_PHOTOS } from '../photos/photos'
 import type {
   Account, Budget, BudgetCycle, Category, Person, Settings, Transaction, TransactionType, Trip,
 } from '../db/types'
@@ -18,6 +19,7 @@ export interface LedgerData {
 }
 
 const id = z.string().check(z.minLength(1))
+const photoId = z.string().check(z.regex(/^[0-9a-f-]{36}$/))
 const ref = z.nullable(id)
 const name = z.string().check(z.minLength(1))
 const time = z.int()
@@ -39,7 +41,7 @@ const shape: z.ZodMiniType<LedgerData> = z.strictObject({
     id, type: z.enum(['expense', 'income', 'transfer', 'refund', 'adjustment', 'lend', 'borrow', 'repay']),
     amountSen: sen, date: day, accountId: ref, toAccountId: ref, categoryId: ref, isOuting: z.boolean(),
     tripId: ref, personId: ref, splitExpenseId: ref, forgivenAt: z.nullable(time), originalTransactionId: ref,
-    parentTransferId: ref, note: z.string(), deletedAt: z.nullable(time), ...stamps,
+    parentTransferId: ref, note: z.string(), photoIds: z.array(photoId).check(z.maxLength(MAX_PHOTOS)), deletedAt: z.nullable(time), ...stamps,
   })),
   people: z.array(named),
   trips: z.array(named),
@@ -92,6 +94,8 @@ function findProblem(data: LedgerData): string | null {
     if (found.length !== 1 || found[0]!.kind !== 'expense') return '缺少固定分类'
   }
 
+  if (!unique(data.transactions.flatMap((t) => t.photoIds))) return '照片重复'
+
   const accounts = new Set(data.accounts.map((a) => a.id))
   const people = new Set(data.people.map((p) => p.id))
   const trips = new Set(data.trips.map((t) => t.id))
@@ -119,6 +123,7 @@ function findProblem(data: LedgerData): string | null {
       if (t.type === 'expense' && t.parentTransferId === null && category.systemKey === 'play' && !t.isOuting) return '「出去玩」不对'
     }
     if (t.isOuting && (t.type !== 'expense' || t.parentTransferId !== null)) return '「出去玩」不对'
+    if (t.photoIds.length > 0 && (t.type !== 'expense' || t.parentTransferId !== null)) return '照片不对'
     if (t.tripId !== null && !t.isOuting) return '出行不对'
     if (t.splitExpenseId !== null && t.type !== 'lend') return '同一次付款不对'
     if (t.forgivenAt !== null && !isDebt(t)) return '「不用还了」不对'

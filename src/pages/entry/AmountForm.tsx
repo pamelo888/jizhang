@@ -8,7 +8,7 @@ import { useGoBack } from '../../ui/navigation'
 import { MONEY_ERRORS } from '../../ui/text'
 
 const usesPhoneKeyboard = (target: EventTarget) =>
-  target instanceof HTMLInputElement && !['checkbox', 'radio', 'date'].includes(target.type)
+  target instanceof HTMLInputElement && !['checkbox', 'radio', 'date', 'file'].includes(target.type)
 
 /** 所有记账表单共用的外框：上面是金额，中间是各自的栏目，下面是数字键盘。 */
 export function AmountForm({ heading, amountText, onAmount, busy, error, onSubmit, children }: {

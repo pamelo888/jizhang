@@ -46,6 +46,8 @@ test('记账后约半分钟自动备份，断网时等恢复后补传', async ({
 
   await page.clock.install()
   await eat(page, '12.50')
+  // 画面更新后才开始算那半分钟，太早拨快时钟会少算。
+  await expect(page.getByLabel('可支配总额', { exact: true })).toContainText('RM197.50')
   await page.clock.runFor(20_000)
   expect(script.saved).toHaveLength(1)
   await page.clock.runFor(15_000)

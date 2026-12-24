@@ -26,6 +26,7 @@ npm run test:e2e                                 # 真实浏览器测试，要�
 | `src/domain/` | 金额、日期等纯计算，不碰界面和数据库 |
 | `src/db/` | 数据结构和 IndexedDB |
 | `src/pages/`、`src/components/` | 界面 |
+| `src/photos/` | 照片的压缩、保存、导出和找回 |
 | `src/backup/` | 备份、恢复、CSV 和自动备份 |
 | `google-drive/` | 放在备份账号里的脚本和[设置步骤](google-drive/README.md) |
 | `release/production-ref` | 正式版使用哪一次提交 |

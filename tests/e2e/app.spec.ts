@@ -55,7 +55,7 @@ test('五个入口和设置都能打开', async ({ page }) => {
     await page.getByRole('link', { name: label }).click()
     await expect(page.getByRole('heading', { level: 1, name: label })).toBeVisible()
   }
-  for (const path of ['', 'new', 'settings', 'accounts', 'accounts/new', 'categories', 'categories/new', 'backup', 'drive']) {
+  for (const path of ['', 'new', 'settings', 'accounts', 'accounts/new', 'categories', 'categories/new', 'backup', 'drive', 'album']) {
     await page.goto(`${TEST}#/${path}`)
     await expect(page.locator('main')).not.toBeEmpty()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0)

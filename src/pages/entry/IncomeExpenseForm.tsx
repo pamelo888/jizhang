@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { createEntry, updateEntry, type EntryInput } from '../../actions/transactions'
+import { PhotoPicker, type PhotoDraft } from '../../components/PhotoPicker'
 import { Switch } from '../../components/Switch'
 import { db } from '../../db/db'
 import type { Transaction } from '../../db/types'
@@ -24,6 +25,8 @@ export function IncomeExpenseForm({ type, heading, state, editing }: {
   const [accountId, setAccountId] = useState(() => editing?.accountId ?? defaultAccountId(ledger, type))
   const [outing, setOuting] = useState(editing?.isOuting ?? false)
   const [tripName, setTripName] = useState((editing?.tripId && tripById.get(editing.tripId)?.name) || '')
+  const [photos, setPhotos] = useState<PhotoDraft>(() => ({ ids: editing?.photoIds ?? [], added: [] }))
+  const [preparing, setPreparing] = useState(false)
   const { busy, error, setError, save } = useSave(draft)
 
   const isPlay = categoryById.get(categoryId)?.systemKey === 'play'
@@ -53,6 +56,7 @@ export function IncomeExpenseForm({ type, heading, state, editing }: {
   const submit = () => save([accountId], (amountSen) => {
     const input: EntryInput = {
       type, amountSen, date: draft.date, accountId, categoryId, isOuting, tripName: isOuting ? tripName : '', note: draft.note,
+      photoIds: photos.ids, newPhotos: photos.added,
     }
     return (editing ? updateEntry : createEntry)(db, draft.id, input)
   }, (amountSen) => {
@@ -61,7 +65,7 @@ export function IncomeExpenseForm({ type, heading, state, editing }: {
   })
 
   return (
-    <AmountForm heading={heading} amountText={draft.amountText} busy={busy} error={error} onSubmit={submit}
+    <AmountForm heading={heading} amountText={draft.amountText} busy={busy || preparing} error={error} onSubmit={submit}
       onAmount={(amountText) => { change({ amountText }); setError(null) }}>
       <fieldset>
         <legend>分类</legend>
@@ -97,6 +101,7 @@ export function IncomeExpenseForm({ type, heading, state, editing }: {
           )}
         </>
       )}
+      {type === 'expense' && <PhotoPicker photos={photos} onChange={setPhotos} onBusy={setPreparing} />}
       <DateNote draft={draft} change={change} />
     </AmountForm>
   )

@@ -1,5 +1,6 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef } from 'react'
-import { backUpToDrive, needsUpload } from '../backup/drive'
+import { backUpToDrive, countPhotosToUpload, needsUpload } from '../backup/drive'
 import { channel } from '../channel'
 import { db } from '../db/db'
 import { useLedger } from '../ui/LedgerContext'
@@ -20,7 +21,8 @@ function upload() {
 export function AutoBackup() {
   const { drive, settings } = useLedger()
   const opening = useRef(true)
-  const pending = needsUpload(drive, settings)
+  const photosLeft = useLiveQuery(async () => (drive ? countPhotosToUpload(db, drive) : 0), [drive?.ledgerId]) ?? 0
+  const pending = needsUpload(drive, settings) || photosLeft > 0
   const failedAt = drive?.failure?.at
 
   useEffect(() => {
@@ -37,7 +39,7 @@ export function AutoBackup() {
       window.removeEventListener('online', upload)
       document.removeEventListener('visibilitychange', upload)
     }
-  }, [pending, settings.lastChangeAt, drive?.savedChangeAt, failedAt])
+  }, [pending, settings.lastChangeAt, drive?.savedChangeAt, failedAt, photosLeft])
 
   return null
 }

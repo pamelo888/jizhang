@@ -50,7 +50,7 @@ export function fakeDrive() {
       DigestAlgorithm: {}, Charset: {},
       // Apps Script 的字节是 -128 到 127。
       base64Decode: (text: string) => [...Buffer.from(text, 'base64')],
-      newBlob: (bytes: number[], _: string, name: string) => ({ name, text: String.fromCharCode(...bytes) }),
+      newBlob: (bytes: number[], _: string, name: string) => ({ name, text: Buffer.from(bytes).toString('latin1') }),
       computeDigest: (_: unknown, text: string) => [...new Int8Array(createHash('sha256').update(text).digest())],
     },
   }))

@@ -3,7 +3,7 @@ import { channel, type Channel } from '../channel'
 import { todayInMalaysia } from '../domain/date'
 import { defaultSettings, presetCategories } from './presets'
 import type {
-  Account, Budget, BudgetCycle, Category, DriveLink, Person, Settings, Transaction, Trip,
+  Account, Budget, BudgetCycle, Category, DriveLink, Person, Photo, PhotoFile, Settings, Transaction, Trip,
 } from './types'
 
 /**
@@ -29,6 +29,8 @@ export class LedgerDB extends Dexie {
   budgets!: EntityTable<Budget, 'id'>
   settings!: Table<Settings, 'main'>
   drive!: Table<DriveLink, 'drive'>
+  photos!: EntityTable<Photo, 'id'>
+  photoFiles!: EntityTable<PhotoFile, 'id'>
 
   constructor(name: string) {
     super(name)
@@ -45,6 +47,8 @@ export class LedgerDB extends Dexie {
       settings: 'id',
     })
     this.version(2).stores({ drive: 'id' })
+    this.version(3).stores({ photos: 'id, uploadedTo', photoFiles: 'id' }).upgrade((tx) =>
+      tx.table('transactions').toCollection().modify({ photoIds: [] }))
     this.on('populate', () => this.writePresets())
   }
 
@@ -53,9 +57,12 @@ export class LedgerDB extends Dexie {
     await this.settings.add(defaultSettings)
   }
 
-  /** 清掉整本账，准备放入另一本。要在事务里调用。Drive 的连接留着，但以后存到新的文件夹。 */
+  /**
+   * 清掉整本账，准备放入另一本。要在事务里调用。
+   * Drive 的连接留着，但以后存到新的文件夹。照片也留着，恢复的账本可能还用得到。
+   */
   async clearLedger(now: number = Date.now()): Promise<void> {
-    for (const table of this.tables) if (table.name !== 'drive') await table.clear()
+    for (const table of this.tables) if (!['drive', 'photos', 'photoFiles'].includes(table.name)) await table.clear()
     await this.drive.toCollection().modify({ ledgerId: newLedgerId(now), savedChangeAt: null })
   }
 }
@@ -65,6 +72,8 @@ export async function clearAll(target: LedgerDB, targetChannel: Channel): Promis
   if (targetChannel !== 'test') throw new Error('正式版不能一键清空')
   await target.transaction('rw', target.tables, async () => {
     await target.clearLedger()
+    await target.photos.clear()
+    await target.photoFiles.clear()
     await target.writePresets()
   })
 }

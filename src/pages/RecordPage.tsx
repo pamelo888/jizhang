@@ -8,6 +8,7 @@ import type { Transaction, TransactionType } from '../db/types'
 import { refundsOf, sumSen } from '../domain/ledger'
 import { describe } from '../ui/describe'
 import { useLedger } from '../ui/LedgerContext'
+import { PhotoThumb } from '../ui/photos'
 import { useGoBack } from '../ui/navigation'
 import { dayLabel } from '../ui/text'
 import { useAction, useToast } from '../ui/Toast'
@@ -45,6 +46,14 @@ export function RecordPage() {
       <dl className="status-list">
         {fieldsOf(tx).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
+
+      {tx.photoIds.length > 0 && (
+        <section className="record-photos" aria-label="照片">
+          {tx.photoIds.map((photoId, index) => (
+            <Link key={photoId} to={`/records/${tx.id}/photos/${photoId}`}><PhotoThumb id={photoId} alt={`第 ${index + 1} 张照片`} /></Link>
+          ))}
+        </section>
+      )}
 
       {refunds.length > 0 && (
         <section>

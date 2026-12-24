@@ -5,14 +5,21 @@ import type { Settings } from '../db/types'
 import { todayInMalaysia } from '../domain/date'
 import { checkLedgerData, type LedgerData } from './schema'
 
-/** 备份文件的格式版本。数据结构有变时加 1，并在读取时把旧格式转成新的。 */
-export const BACKUP_FORMAT = 1
+/** 备份文件的格式版本。数据结构有变时加 1，并在 upgrade 里把旧格式转成新的。 */
+export const BACKUP_FORMAT = 2
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export interface Backup {
   channel: Channel
   exportedAt: number
   data: LedgerData
+}
+
+/** 第 1 版还没有照片。 */
+function upgrade(format: number, data: unknown): unknown {
+  if (format >= 2) return data
+  const old = data as { transactions: object[] }
+  return { ...old, transactions: old.transactions.map((t) => ({ ...t, photoIds: [] })) }
 }
 
 async function checksum(data: unknown): Promise<string> {
@@ -77,7 +84,7 @@ export async function readBackup(text: string): Promise<Backup> {
   const { channel, exportedAt } = file
   if ((channel !== 'test' && channel !== 'production') || !Number.isInteger(exportedAt)) throw new RuleError(damaged)
   try {
-    return { channel, exportedAt: exportedAt as number, data: checkLedgerData(file.data) }
+    return { channel, exportedAt: exportedAt as number, data: checkLedgerData(upgrade(file.format, file.data)) }
   } catch (error) {
     console.error(error)
     throw new RuleError(damaged)

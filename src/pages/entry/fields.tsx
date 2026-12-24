@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Account, Transaction } from '../../db/types'
 import { isValidDate, todayInMalaysia } from '../../domain/date'
 import { accountBalances, lastAdjustmentDate } from '../../domain/ledger'
@@ -33,11 +33,12 @@ export type DraftState = ReturnType<typeof useDraft>
 
 export const plainAmount = (sen: number) => formatSen(sen).replaceAll(',', '')
 
-export function AccountChips({ legend, accounts, value, onChange }: {
+export function AccountChips({ legend, accounts, value, onChange, extra }: {
   legend: string
   accounts: Account[]
   value: string
   onChange: (id: string) => void
+  extra?: ReactNode
 }) {
   return (
     <fieldset>
@@ -46,6 +47,7 @@ export function AccountChips({ legend, accounts, value, onChange }: {
         {accounts.map((a) => (
           <button key={a.id} type="button" aria-pressed={a.id === value} onClick={() => onChange(a.id)}>{a.name}</button>
         ))}
+        {extra}
       </div>
     </fieldset>
   )

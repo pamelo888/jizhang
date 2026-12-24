@@ -1,16 +1,22 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { createEntry, updateEntry, type EntryInput } from '../../actions/transactions'
+import { rule } from '../../actions/core'
+import { createEntry, createSplitEntry, updateEntry, type EntryInput } from '../../actions/transactions'
 import { PhotoPicker, type PhotoDraft } from '../../components/PhotoPicker'
 import { Switch } from '../../components/Switch'
 import { db } from '../../db/db'
 import type { Transaction } from '../../db/types'
-import { parseAmount } from '../../domain/money'
+import { formatRM, parseAmount } from '../../domain/money'
 import { useLedger } from '../../ui/LedgerContext'
+import { MONEY_ERRORS } from '../../ui/text'
 import { AmountForm } from './AmountForm'
 import {
   AccountChips, balanceNotices, balancesAfter, DateNote, defaultAccountId, Notices, selectableAccounts, type DraftState,
 } from './fields'
+import { PersonField } from './PersonField'
 import { useSave } from './useSave'
+
+interface Share { key: string; name: string; amountText: string }
+const newShare = (): Share => ({ key: crypto.randomUUID(), name: '', amountText: '' })
 
 export function IncomeExpenseForm({ type, heading, state, editing }: {
   type: EntryInput['type']
@@ -19,10 +25,13 @@ export function IncomeExpenseForm({ type, heading, state, editing }: {
   editing?: Transaction
 }) {
   const ledger = useLedger()
-  const { categories, categoryById, tripById, transactions, accountById, rm } = ledger
+  const { categories, categoryById, tripById, personById, transactions, accountById, rm } = ledger
   const { draft, change } = state
   const [categoryId, setCategoryId] = useState(editing?.categoryId ?? '')
   const [accountId, setAccountId] = useState(() => editing?.accountId ?? defaultAccountId(ledger, type))
+  const [byFriend, setByFriend] = useState(Boolean(editing?.personId))
+  const [payerName, setPayerName] = useState(personById.get(editing?.personId ?? '')?.name ?? '')
+  const [shares, setShares] = useState<Share[]>([])
   const [outing, setOuting] = useState(editing?.isOuting ?? false)
   const [tripName, setTripName] = useState((editing?.tripId && tripById.get(editing.tripId)?.name) || '')
   const [photos, setPhotos] = useState<PhotoDraft>(() => ({ ids: editing?.photoIds ?? [], added: [] }))
@@ -51,17 +60,37 @@ export function IncomeExpenseForm({ type, heading, state, editing }: {
 
   const amount = parseAmount(draft.amountText)
   const pending = (amountSen: number) => [{ type, amountSen, accountId }]
-  const notices = balanceNotices(ledger, draft.id, draft.date, [accountId], amount.ok ? pending(amount.sen) : null)
+  const accountIds = byFriend ? [] : [accountId]
+  const notices = balanceNotices(ledger, draft.id, draft.date, accountIds, amount.ok ? pending(amount.sen) : null)
 
-  const submit = () => save([accountId], (amountSen) => {
+  const splitting = !byFriend && shares.length > 0
+  const parsedShares = shares.map((share) => parseAmount(share.amountText))
+  const theirsSen = parsedShares.reduce((sum, share) => sum + (share.ok ? share.sen : 0), 0)
+  const changeShare = (key: string, changes: Partial<Share>) => {
+    setShares((old) => old.map((share) => (share.key === key ? { ...share, ...changes } : share)))
+    setError(null)
+  }
+
+  const submit = () => save(accountIds, async (amountSen) => {
+    if (byFriend) rule(payerName.trim() !== '', '请填写是哪位朋友帮你付的')
     const input: EntryInput = {
       type, amountSen, date: draft.date, accountId, categoryId, isOuting, tripName: isOuting ? tripName : '', note: draft.note,
       photoIds: photos.ids, newPhotos: photos.added,
+      payerName: byFriend ? payerName : '',
+    }
+    if (splitting) {
+      const people = shares.map((share, index) => {
+        const parsed = parsedShares[index]!
+        rule(parsed.ok, parsed.ok ? '' : `${share.name.trim() || '朋友'}的份：${MONEY_ERRORS[parsed.error]}`)
+        return { personName: share.name, amountSen: parsed.sen }
+      })
+      return createSplitEntry(db, draft.id, input, people)
     }
     return (editing ? updateEntry : createEntry)(db, draft.id, input)
   }, (amountSen) => {
+    if (byFriend) return `已保存，这笔是${payerName.trim()}帮你付的`
     const balance = balancesAfter(ledger, draft.id, draft.date, pending(amountSen)).get(accountId)!
-    return `已保存，${accountById.get(accountId)!.name}余额 ${rm(balance)}`
+    return `已保存，${accountById.get(accountId)!.name}余额 ${rm(balance)}${splitting ? `，朋友欠你 ${rm(theirsSen)}` : ''}`
   })
 
   return (
@@ -78,8 +107,49 @@ export function IncomeExpenseForm({ type, heading, state, editing }: {
         </div>
       </fieldset>
 
-      <AccountChips legend="账户" accounts={selectableAccounts(ledger, editing?.accountId)} value={accountId} onChange={setAccountId} />
+      <AccountChips legend="账户" accounts={selectableAccounts(ledger, editing?.accountId)} value={byFriend ? '' : accountId}
+        onChange={(id) => { setAccountId(id); setByFriend(false); setError(null) }}
+        extra={type === 'expense' && (
+          <button type="button" aria-pressed={byFriend} onClick={() => { setByFriend(true); setError(null) }}>朋友帮我付</button>
+        )} />
+      {byFriend && (
+        <>
+          <PersonField label="谁帮我付" value={payerName} onChange={(name) => { setPayerName(name); setError(null) }} />
+          <p className="muted">只填你自己的份。这笔算你的支出，账户余额不变，并记下你欠朋友多少。</p>
+        </>
+      )}
       <Notices items={notices} />
+
+      {type === 'expense' && !editing && !byFriend && (
+        <>
+          <Switch label="有朋友的份" checked={splitting} onChange={(on) => { setShares(on ? [newShare()] : []); setError(null) }}
+            hint={splitting ? '上面填整张账单的金额' : undefined} />
+          {shares.map((share, index) => (
+            <div key={share.key} className="share">
+              <PersonField label={`第 ${index + 1} 位朋友`} value={share.name} onChange={(name) => changeShare(share.key, { name })} />
+              <div className="share-amount">
+                <label className="field">朋友的份（RM）
+                  <input inputMode="decimal" autoComplete="off" placeholder="0.00" value={share.amountText}
+                    onChange={(event) => changeShare(share.key, { amountText: event.target.value })} />
+                </label>
+                {shares.length > 1 && (
+                  <button type="button" onClick={() => setShares(shares.filter((s) => s.key !== share.key))}>移除</button>
+                )}
+              </div>
+            </div>
+          ))}
+          {splitting && (
+            <>
+              <button type="button" onClick={() => setShares([...shares, newShare()])}>再加一位朋友</button>
+              {amount.ok && theirsSen > 0 && theirsSen < amount.sen && (
+                <p className="hint-box" role="note">
+                  你的份 {formatRM(amount.sen - theirsSen)} 算支出，朋友欠你 {formatRM(theirsSen)}，{accountById.get(accountId)!.name}一共少 {formatRM(amount.sen)}。
+                </p>
+              )}
+            </>
+          )}
+        </>
+      )}
 
       {type === 'expense' && (
         <>

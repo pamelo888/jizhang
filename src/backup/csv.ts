@@ -29,12 +29,13 @@ export function createCsv(data: Pick<LedgerData, 'accounts' | 'categories' | 'tr
     .filter((t) => t.deletedAt === null)
     .sort((a, b) => (a.date === b.date ? a.createdAt - b.createdAt || feeLast(a, b) : a.date < b.date ? -1 : 1))
     .map((t) => {
-      // 退款和还款的分类、出行、朋友都跟随原记录。
+      // 退款和还款跟随原记录。还款不是支出，所以不写分类和出行，免得筛选「吃」时算两次。
       const source = (t.originalTransactionId && byId.get(t.originalTransactionId)) || t
+      const spending = t.type === 'repay' ? t : source
       return [
         t.date, TYPES[t.type], formatSen(t.amountSen).replaceAll(',', ''),
-        ...[category(source.categoryId), account(t.accountId), account(t.toAccountId), source.isOuting ? '是' : '',
-          trip(source.tripId), person(source.personId), t.note].map(textCell),
+        ...[category(spending.categoryId), account(t.accountId), account(t.toAccountId), spending.isOuting ? '是' : '',
+          trip(spending.tripId), person(source.personId), t.note].map(textCell),
       ].join(',')
     })
   return `\uFEFF${[HEADER.join(','), ...rows].join('\r\n')}\r\n`

@@ -3,6 +3,8 @@ import type { Ledger } from './LedgerContext'
 
 export interface Description {
   icon: string
+  /** 分类的颜色，有些风格拿来当图标的底色。 */
+  color?: string
   title: string
   /** 账户、出行、备注等，按重要性排列。 */
   details: string[]
@@ -29,7 +31,7 @@ export function describe(tx: Transaction, ledger: Ledger, accountId?: string): D
     case 'refund': {
       const category = categoryById.get(transactionById.get(tx.originalTransactionId!)?.categoryId ?? '')
       return {
-        ...common, icon: category?.icon ?? '↩️', title: `退款 · ${category?.name ?? ''}`, details: [account, tx.note], sign: '+',
+        ...common, icon: category?.icon ?? '↩️', color: category?.color, title: `退款 · ${category?.name ?? ''}`, details: [account, tx.note], sign: '+',
       }
     }
     case 'lend':
@@ -54,7 +56,7 @@ export function describe(tx: Transaction, ledger: Ledger, accountId?: string): D
       const payer = tx.personId ? `${personName(tx.personId)}帮我付` : account
       const fee = tx.parentTransferId ? '转账手续费' : ''
       return {
-        icon: category?.icon ?? '', title: category?.name ?? '', details: [payer, outing, fee, tx.note],
+        icon: category?.icon ?? '', color: category?.color, title: category?.name ?? '', details: [payer, outing, fee, tx.note],
         sign: tx.type === 'income' ? '+' : '-', linkId: tx.parentTransferId ?? tx.id,
       }
     }

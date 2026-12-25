@@ -1,6 +1,6 @@
 {
   "name": "jizhang",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -16,6 +16,10 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "5.3.1",
+    "@fontsource-variable/manrope": "5.3.1",
+    "@fontsource-variable/quicksand": "5.3.1",
+    "@fontsource/patrick-hand": "5.3.1",
     "@zip.js/zip.js": "2.28.1",
     "dexie": "4.4.7",
     "dexie-react-hooks": "4.4.0",

@@ -1,0 +1,33 @@
+/* 天色：总额写在傍晚的天空里，账户放在天际线前面的白卡上。 */
+
+[data-theme='sky'] main:has(.hero) { background: url('./images/sky/home.svg') center 0 / 100% 456px no-repeat; }
+/* 欠款提示在表单上面，接上天空的颜色。 */
+[data-theme='sky'] main:has(.entry) { background: linear-gradient(#c5d5fc 80px, transparent 80px); }
+[data-theme='sky'] .hero { margin-bottom: 154px; }
+[data-theme='sky'] .hero .total { padding: 6px 0 0; background: none; color: var(--ink); text-align: center; }
+[data-theme='sky'] .hero .muted { max-width: none; color: var(--ink); }
+[data-theme='sky'] .total-amount { font-weight: 500; line-height: 1.15; }
+[data-theme='sky'] .cards { column-gap: 24px; row-gap: 0; margin: 0 4px; padding: 10px 20px 4px; border-radius: 26px; background: var(--surface); box-shadow: 0 10px 28px rgb(50 42 110 / 0.18); grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+[data-theme='sky'] .card:not(.card-add) { grid-template-columns: 1fr; padding: 4px 0; background: none; }
+[data-theme='sky'] .card > * { display: block; grid-column: 1; }
+[data-theme='sky'] .card-amount { font-size: 20px; }
+
+[data-theme='sky'] .row .emoji { width: 34px; background: none; font-size: 24px; }
+[data-theme='sky'] .row:has(.emoji) + .row { border-top-color: var(--line); }
+[data-theme='sky'] .panel, [data-theme='sky'] .month { box-shadow: 0 2px 12px rgb(50 42 110 / 0.07); }
+[data-theme='sky'] .home-budget { box-shadow: none; }
+
+/* 太阳的弧线，金额写在弧线下面 */
+[data-theme='sky'] .budget-bar { justify-items: center; text-align: center; }
+[data-theme='sky'] .budget-bar .bar-label { justify-self: stretch; }
+[data-theme='sky'] .arc { grid-row: 2; grid-column: 1; width: 190px; height: 107px; }
+[data-theme='sky'] .budget-left { z-index: 1; grid-row: 2; grid-column: 1; align-self: end; font-size: 26px; }
+[data-theme='sky'] .budget-left span { display: block; margin: 0; font-size: 13px; line-height: 1; }
+[data-theme='sky'] .home-budget .budget-bar { padding: 6px 4px; background: none; }
+[data-theme='sky'] .home-budget .bar-label { justify-content: center; gap: 6px; }
+[data-theme='sky'] .home-budget .arc { width: 100%; max-width: 150px; height: 84px; }
+[data-theme='sky'] .home-budget .budget-left { font-size: 20px; }
+.arc svg { width: 100%; fill: none; stroke: #e4dff2; stroke-linecap: round; stroke-width: 5; }
+.arc .done { stroke: #f0a070; }
+.arc circle { fill: #f28a4b; stroke: #fff; stroke-width: 3; }
+[data-level='2'] .arc circle { fill: var(--danger); }

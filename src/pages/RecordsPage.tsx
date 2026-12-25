@@ -5,6 +5,7 @@ import { RecordList } from '../components/RecordList'
 import { monthOf, todayInMalaysia } from '../domain/date'
 import { summarize } from '../domain/ledger'
 import { addMonths, EMPTY_FILTERS, filterTransactions, monthRange, type Filters } from '../domain/stats'
+import { Peek } from '../themes/art'
 import { useLedger } from '../ui/LedgerContext'
 
 const TYPES = [
@@ -73,7 +74,7 @@ export function RecordsPage() {
           )}
           {filtered.length === 0
             ? <p className="empty">没有符合的记录。</p>
-            : <RecordList transactions={filtered} />}
+            : <div className="perch perch-list"><Peek mood="happy" /><RecordList transactions={filtered} /></div>}
         </>
       )}
     </Page>

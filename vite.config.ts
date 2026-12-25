@@ -45,7 +45,7 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html}', `${icons}/*.png`],
+          globPatterns: ['**/*.{js,css,html,jpg,svg,webp,woff2}', `${icons}/*.png`],
           cleanupOutdatedCaches: true,
           // 测试版的网址在正式版的范围内，正式版离线时不能抢着回应它。
           navigateFallbackDenylist: isProduction ? [new RegExp(`^${ROOT}test(/|$)`)] : [],

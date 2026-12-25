@@ -13,6 +13,7 @@ import { monthOf, todayInMalaysia } from '../domain/date'
 import { debtsOf, debtTotals } from '../domain/debts'
 import { disposableTotal, monthSummary, newestFirst } from '../domain/ledger'
 import { scopeName } from '../ui/budget'
+import { AccountMark, HomeArt } from '../themes/art'
 import { useLedger } from '../ui/LedgerContext'
 import { dayLabel } from '../ui/text'
 
@@ -43,24 +44,29 @@ export function HomePage() {
         <Link className="icon-button" to="/settings" aria-label="设置"><Icon name="settings" /></Link>
       </div>
     }>
-      <section className="total" aria-label="可支配总额">
-        <p className="muted">可支配总额</p>
-        <p className="total-amount">{rm(totalSen)}</p>
-        {iOweSen > 0 && <p className="muted">{iOweSen <= totalSen ? `其中 ${rm(iOweSen)} 要还给朋友` : `还欠朋友 ${rm(iOweSen)}`}</p>}
-      </section>
+      <div className="overview">
+        <div className="hero">
+          <HomeArt hidden={hidden} />
+          <section className="total" aria-label="可支配总额">
+            <p className="muted">可支配总额</p>
+            <p className="total-amount" style={{ '--length': rm(totalSen).length }}>{rm(totalSen)}</p>
+            {iOweSen > 0 && <p className="muted">{iOweSen <= totalSen ? `其中 ${rm(iOweSen)} 要还给朋友` : `还欠朋友 ${rm(iOweSen)}`}</p>}
+          </section>
+        </div>
 
-      <ul className="cards" aria-label="账户">
-        {activeAccounts.map((account) => (
-          <li key={account.id}>
-            <Link className="card" to={`/accounts/${account.id}`}>
-              <span className="card-name"><i style={{ background: account.color }} />{account.name}</span>
-              <span className="card-amount">{amount(balances.get(account.id)!)}</span>
-              {!account.includeInDisposable && <small>不计入</small>}
-            </Link>
-          </li>
-        ))}
-        <li><Link className="card card-add" to="/accounts/new"><Icon name="plus" />添加账户</Link></li>
-      </ul>
+        <ul className="cards" aria-label="账户">
+          {activeAccounts.map((account) => (
+            <li key={account.id}>
+              <Link className="card" to={`/accounts/${account.id}`} style={{ '--tint': account.color }}>
+                <span className="card-name"><AccountMark account={account} />{account.name}</span>
+                <span className={Math.abs(balances.get(account.id)!) >= 100_000_00 ? 'card-amount long' : 'card-amount'}>{amount(balances.get(account.id)!)}</span>
+                {!account.includeInDisposable && <small>不计入</small>}
+              </Link>
+            </li>
+          ))}
+          <li className="add-item"><Link className="card card-add" to="/accounts/new"><Icon name="plus" />添加账户</Link></li>
+        </ul>
+      </div>
 
       {backupDays !== null && (
         <div className="hint-box backup-reminder" role="note">
@@ -88,6 +94,14 @@ export function HomePage() {
         </div>
       )}
 
+      {(budgets.eat ?? budgets.play) && (
+        <Link className="panel budget-card home-budget" to="/budget" aria-label="预算进度">
+          {SCOPES.map((scope) => budgets[scope] && (
+            <BudgetBar key={scope} scope={scope} name={scopeName(ledger, scope)} budget={budgets[scope]} brief />
+          ))}
+        </Link>
+      )}
+
       {debts.length > 0 && (
         <section className="home-debts" aria-label="欠款">
           <div className="section-title">
@@ -102,12 +116,6 @@ export function HomePage() {
         <div><dt>{month.expenseSen < 0 ? '本月净退款' : '本月支出'}</dt><dd>{rm(Math.abs(month.expenseSen))}</dd></div>
         <div><dt>本月收入</dt><dd>{rm(month.incomeSen)}</dd></div>
       </dl>
-
-      {(budgets.eat ?? budgets.play) && (
-        <Link className="panel budget-card home-budget" to="/budget" aria-label="预算进度">
-          {SCOPES.map((scope) => budgets[scope] && <BudgetBar key={scope} name={`${scopeName(ledger, scope)}的预算`} budget={budgets[scope]} />)}
-        </Link>
-      )}
 
       <section>
         <div className="section-title">

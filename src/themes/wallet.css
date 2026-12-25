@@ -1,0 +1,44 @@
+/* 皮夹：账户是一张张卡片，插在写着总额的皮袋里。 */
+
+[data-theme='wallet'] .overview { display: flex; flex-direction: column; filter: drop-shadow(0 12px 14px rgb(13 67 53 / 0.28)); }
+[data-theme='wallet'] .overview::before { content: ''; position: absolute; inset: min(76px, 30%) 0 40px; border-radius: 24px; background: #0a3529; }
+[data-theme='wallet'] .cards { position: relative; display: block; margin: 0 14px; }
+[data-theme='wallet'] .cards li:not(.add-item) { margin-bottom: -20px; }
+[data-theme='wallet'] .card:not(.card-add) {
+  display: flex;
+  align-items: center;
+  min-height: 70px;
+  padding: 0 16px 20px 12px;
+  border-radius: 18px 18px 0 0;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tint) 34%, #fff), color-mix(in srgb, var(--tint) 58%, #fff));
+  box-shadow: 0 -3px 10px rgb(6 36 28 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.45);
+}
+[data-theme='wallet'] .card-name { display: flex; flex: 1; align-items: center; color: inherit; font-size: 15px; font-weight: 600; }
+[data-theme='wallet'] .card small { order: 1; margin-right: 10px; color: inherit; }
+[data-theme='wallet'] .card-amount { order: 2; }
+[data-theme='wallet'] .mark { width: 28px; height: 28px; border-radius: 9px; background: rgb(255 255 255 / 0.45); color: inherit; font-size: 14px; font-weight: 700; }
+[data-theme='wallet'] .chips .mark { width: 24px; height: 24px; margin-left: -6px; background: color-mix(in srgb, var(--tint) 22%, #fff); }
+
+[data-theme='wallet'] .hero { order: 1; margin: 0; }
+[data-theme='wallet'] .hero .total { padding: 30px 22px 18px; border-radius: 0; background: url('./images/wallet/pocket.svg') center / 100% 100% no-repeat; }
+[data-theme='wallet'] .add-item { position: absolute; z-index: 1; right: 18px; bottom: -84px; }
+[data-theme='wallet'] .card-add { padding: 0 14px 0 10px; border-radius: 22px; background: rgb(255 255 255 / 0.16); color: #fff; }
+
+[data-theme='wallet'] :is(.month-3, .amount-field)::after { content: ''; position: absolute; inset: 7px; border: 1.3px dashed rgb(255 255 255 / 0.32); border-radius: 22px; pointer-events: none; }
+[data-theme='wallet'] .row .emoji { border-radius: 14px; }
+
+/* 圆环在左，文字在右 */
+[data-theme='wallet'] .budget-bar { grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
+[data-theme='wallet'] .budget-bar > * { grid-column: 2; }
+[data-theme='wallet'] .ring { grid-row: 1 / span 3; grid-column: 1; justify-content: center; width: 84px; height: 84px; font-size: 32px; line-height: 1; }
+[data-theme='wallet'] .home-budget { gap: 0; border-radius: var(--radius); background: var(--surface); }
+[data-theme='wallet'] .home-budget .budget-bar { column-gap: 10px; padding: 14px 6px 14px 14px; background: none; }
+[data-theme='wallet'] .home-budget .ring { width: 54px; height: 54px; font-size: 22px; }
+[data-theme='wallet'] .home-budget .budget-left { font-size: 18px; }
+[data-theme='wallet'] .home-budget .budget-bar .bar-label ~ .budget-left.long { font-size: 14px; }
+[data-theme='wallet'] .home-budget .bar-label { justify-content: flex-start; gap: 6px; }
+[data-theme='wallet'] .home-budget .bar-label > span { font-size: 15px; }
+.ring svg { position: absolute; inset: 0; fill: none; stroke: var(--line); stroke-width: 5; transform: rotate(-90deg); }
+.ring .done { stroke: #2b8562; }
+[data-level='1'] .ring .done { stroke: #b8612a; }
+[data-level='2'] .ring .done { stroke: var(--danger); }

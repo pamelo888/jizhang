@@ -1,0 +1,215 @@
+/*
+ * 每种风格的颜色、字体和图的位置。加新风格：复制一段，每个变量都要写，再到 themes.ts 加一项。
+ * 字体只用在英文和数字，中文仍用手机自己的字体。
+ */
+
+@font-face { font-family: 'Quicksand'; font-display: swap; font-weight: 300 700; src: url('@fontsource-variable/quicksand/files/quicksand-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0020-007E, U+2212; }
+@font-face { font-family: 'Manrope'; font-display: swap; font-weight: 200 800; src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0020-007E, U+2212; }
+@font-face { font-family: 'Figtree'; font-display: swap; font-weight: 300 900; src: url('@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0020-007E, U+2212; }
+@font-face { font-family: 'Patrick Hand'; font-display: swap; font-weight: 400; src: url('@fontsource/patrick-hand/files/patrick-hand-latin-400-normal.woff2') format('woff2'); unicode-range: U+0020-007E, U+2212; }
+
+[data-theme='paper'] {
+  color-scheme: light;
+  --font: 'Quicksand', system-ui, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --number-weight: 700;
+  --bg: #f3f4f3;
+  --ground: linear-gradient(#e9ebeb, #f3f4f3 340px) no-repeat;
+  --surface: #ffffff;
+  --ink: #24272b;
+  --muted: #5b6067;
+  --line: #e1e3e4;
+  --dash: #a9b0b5;
+  --placeholder: #777d83;
+  --accent: #a8322a;
+  --accent-soft: #e6e9ea;
+  --plus: #2c7257;
+  --income: #2f3439;
+  --expense: #c8574b;
+  --key-area: #d9ddde;
+  --key-side: #ebeded;
+  --switch-off: #858c92;
+  --toast-link: #f2b5a8;
+  --hero: #2b2e32;
+  --hero-ink: #ffffff;
+  --hero-muted: #d5d8db;
+  --selected: #2b2e32;
+  --fish: #5b6067;
+  --yarn: #b8463c;
+  --page-art: url('./images/paper/hills.webp');
+  --radius: 24px;
+  /* 首页：卡片离顶多远、多高，图放哪里，字要避开多宽 */
+  --hero-top: 144px;
+  --hero-height: 144px;
+  --hero-size: 44px;
+  --home-top: -12px;
+  --home-right: 8px;
+  --home-width: 282px;
+  --home-space: 0px;
+  /* 其他页面：面板上沿的小图多宽、露出多高 */
+  --peek-width: 130px;
+  --peek-height: 76px;
+  --peek-right: 14px;
+  --perch-gap: 72px;
+}
+
+[data-theme='lucky'] {
+  color-scheme: light;
+  --font: 'Quicksand', system-ui, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --number-weight: 700;
+  --bg: #fff1ec;
+  --ground: linear-gradient(#ffd9cf, #ffebe5 300px, #fff1ec 600px) no-repeat;
+  --surface: #ffffff;
+  --ink: #46211b;
+  --muted: #7a544c;
+  --line: #f5dfd9;
+  --dash: #e3a99c;
+  --placeholder: #94716a;
+  --accent: #b5332a;
+  --accent-soft: #ffe4dd;
+  --plus: #23795a;
+  --income: #2a78d6;
+  --expense: #eb6834;
+  --key-area: #ffd0c4;
+  --key-side: #ffe3dc;
+  --switch-off: #a98880;
+  --toast-link: #ffc9a8;
+  --hero: #b23a30;
+  --hero-ink: #ffffff;
+  --hero-muted: #ffe1da;
+  --selected: #b5332a;
+  --fish: #ee8e35;
+  --yarn: #cf4a41;
+  --page-art: none;
+  --radius: 24px;
+  --hero-top: 44px;
+  --hero-height: 182px;
+  --hero-size: 40px;
+  --home-top: 4px;
+  --home-right: 2px;
+  --home-width: 172px;
+  --home-space: 156px;
+  --peek-width: 120px;
+  --peek-height: 76px;
+  --peek-right: 18px;
+  --perch-gap: 72px;
+}
+
+[data-theme='wallet'] {
+  color-scheme: light;
+  --font: 'Manrope', system-ui, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --number-weight: 700;
+  --bg: #edf2ef;
+  --ground: none;
+  --surface: #ffffff;
+  --ink: #17261f;
+  --muted: #596961;
+  --line: #dfe7e2;
+  --dash: #a5b8ae;
+  --placeholder: #71827a;
+  --accent: #14573f;
+  --accent-soft: #dcebe3;
+  --plus: #1b7a55;
+  --income: #2a78d6;
+  --expense: #eb6834;
+  --key-area: #d3e0d9;
+  --key-side: #e6eeea;
+  --switch-off: #82938b;
+  --toast-link: #8fe0c4;
+  --hero: linear-gradient(135deg, #23705a, #0d4335);
+  --hero-ink: #ffffff;
+  --hero-muted: #cde4da;
+  --selected: #14573f;
+  --page-art: none;
+  --radius: 22px;
+  --hero-top: 0px;
+  --hero-height: 172px;
+  --hero-size: 44px;
+  --home-top: 0px;
+  --home-right: 0px;
+  --home-width: 0px;
+  --home-space: 0px;
+  --peek-width: 150px;
+  --peek-height: 43px;
+  --peek-right: 26px;
+  --perch-gap: 52px;
+}
+
+[data-theme='sky'] {
+  color-scheme: light;
+  --font: 'Figtree', system-ui, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --number-weight: 600;
+  --bg: #fbfafe;
+  --ground: none;
+  --surface: #ffffff;
+  --ink: #26234a;
+  --muted: #5c5878;
+  --line: #ece8f6;
+  --dash: #b9b1d6;
+  --placeholder: #7a7596;
+  --accent: #4a4288;
+  --accent-soft: #eae6f7;
+  --plus: #4a4288;
+  --income: #4a4288;
+  --expense: #f0915a;
+  --key-area: #ddd6f0;
+  --key-side: #efebf9;
+  --switch-off: #8e88a8;
+  --toast-link: #ffd0b0;
+  --hero: linear-gradient(135deg, #6e62ac, #4a4288);
+  --hero-ink: #ffffff;
+  --hero-muted: #e4dff5;
+  --selected: #4a4288;
+  --page-art: url('./images/sky/page.svg');
+  --radius: 22px;
+  --hero-top: 0px;
+  --hero-height: 0px;
+  --hero-size: 56px;
+  --home-top: 0px;
+  --home-right: 0px;
+  --home-width: 0px;
+  --home-space: 0px;
+  --peek-width: 0px;
+  --peek-height: 0px;
+  --peek-right: 0px;
+  --perch-gap: 64px;
+}
+
+[data-theme='journal'] {
+  color-scheme: light;
+  --font: 'Patrick Hand', system-ui, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --number-weight: 400;
+  --bg: #fbfcfe;
+  --ground: radial-gradient(ellipse 340px 260px at 100% 0, #ffe6ea, transparent) no-repeat, radial-gradient(ellipse 360px 300px at 0 90px, #e3f0fb, transparent) no-repeat;
+  --surface: #ffffff;
+  --ink: #2b2e38;
+  --muted: #5a5f6b;
+  --line: #d5dce7;
+  --dash: #a9b5c7;
+  --placeholder: #777d8a;
+  --accent: #2f5fa8;
+  --accent-soft: #e2ecf9;
+  --plus: #2f5fa8;
+  --income: #2f5fa8;
+  --expense: #e4576b;
+  --key-area: #dfe8f3;
+  --key-side: #eef3f9;
+  --switch-off: #8b93a1;
+  --toast-link: #ffe36e;
+  --hero: #ffec9e;
+  --hero-ink: #2b2e38;
+  --hero-muted: #5a5545;
+  --selected: #2f5fa8;
+  --page-art: none;
+  --radius: 6px;
+  --hero-top: 0px;
+  --hero-height: 0px;
+  --hero-size: 60px;
+  --home-top: 4px;
+  --home-right: 8px;
+  --home-width: 76px;
+  --home-space: 84px;
+  --peek-width: 62px;
+  --peek-height: 64px;
+  --peek-right: 28px;
+  --perch-gap: 64px;
+}

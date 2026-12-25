@@ -1,0 +1,138 @@
+/* 各种风格共用的版面，在 styles.css 的基本样式之上。颜色和尺寸都来自 themes.css。 */
+
+:root { --gutter: 16px; }
+body { background: var(--ground), var(--bg); font-family: var(--font); font-weight: 500; }
+h1, h2, strong, b { font-weight: 700; }
+.money, .total-amount, .card-amount, .budget-left, .month dd { font-weight: var(--number-weight); }
+h1 { font-size: 22px; }
+h2 { font-size: 17px; }
+.page-header h1:first-child { padding-left: 4px; }
+.section-title { padding: 0 4px; }
+.section-title a { font-size: 14px; font-weight: 600; text-decoration: none; }
+
+/* 顶上的背景图只出现在有面板图的页面，不挡其他页面的字。 */
+main:has(.perch, .home-art) { background: var(--page-art) center 0 / max(100%, 390px) 264px no-repeat; }
+main:has(.entry) { background: none; }
+
+button:not(.icon-button), .button { border-radius: 23px; }
+input:not([type='checkbox'], [type='radio']), select, .hint-box, .debt-hint, .share { border-radius: 18px; }
+.search :is(input, button), .date-note input, .page-header .button { border-color: transparent; }
+.page-header .button { color: var(--accent); font-size: 14px; font-weight: 700; }
+button[aria-pressed='true']:not(.icon-button, .balance-input button) { border-color: var(--selected); box-shadow: inset 0 0 0 1px var(--selected); }
+.trend-months button[aria-pressed='true']:not(.icon-button, .balance-input button) { border-color: transparent; border-radius: 16px; box-shadow: none; }
+
+.nav-item .nav-icon { height: 34px; }
+.nav-item > :last-child { line-height: 1.2; }
+.nav-primary .nav-icon { width: 52px; border-radius: 17px; }
+
+/* 列表：图标放在淡色底里 */
+.row .emoji { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: color-mix(in srgb, var(--tint, var(--muted)) 18%, #fff); font-size: 21px; }
+.row:has(.emoji) + .row { border-top-color: transparent; }
+.day h2 { padding-left: 6px; font-weight: 600; }
+
+/* 面板上沿的小图 */
+.perch { position: relative; margin-top: var(--perch-gap); }
+.peek { position: absolute; z-index: 1; top: calc(-1 * var(--peek-height)); right: var(--peek-right); width: var(--peek-width); pointer-events: none; }
+/* 第一个日期标题高 32px，小图要趴在它下面的面板上。 */
+.perch-list { margin-top: max(12px, calc(var(--perch-gap) - 32px)); }
+.perch-list .peek { top: calc(32px - var(--peek-height)); }
+
+/* 首页：总额 */
+.overview { position: relative; margin-bottom: 12px; }
+.hero { position: relative; margin-bottom: 12px; padding-top: var(--hero-top); }
+.home-art { position: absolute; z-index: 1; top: var(--home-top); right: var(--home-right); width: var(--home-width); pointer-events: none; }
+.hero .total {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--hero-height);
+  padding: 14px 20px;
+  border-radius: 32px;
+  background: var(--hero);
+  color: var(--hero-ink);
+}
+.hero .muted { max-width: calc(100% - var(--home-space)); color: var(--hero-muted); }
+/* 金额越长字越小，才不会换行或被图挡住。 */
+.hero .total-amount { font-size: clamp(18px, calc((min(100vw, 480px) - 76px - var(--home-space)) / var(--length) * 1.6), var(--hero-size)); white-space: nowrap; }
+
+/* 首页：账户 */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 10px; }
+.card { display: grid; grid-template-columns: auto 1fr; align-content: center; height: 100%; min-height: 62px; padding: 9px 12px; border-radius: 22px; background: var(--surface); color: inherit; text-decoration: none; }
+.card-name { display: contents; color: var(--muted); font-size: 14px; }
+.card :is(.card-amount, small) { grid-column: 2; }
+.card :is(.card-name, .card-amount, small) { line-height: 1.3; overflow-wrap: anywhere; }
+.card-amount { font-size: 18px; font-variant-numeric: tabular-nums; }
+.add-item { grid-column: 1 / -1; }
+.card-add { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 0; background: none; color: var(--accent); font-size: 14px; font-weight: 700; }
+.card-add svg { width: 18px; }
+.mark { display: grid; flex: none; grid-row: 1 / span 3; place-items: center; align-self: center; width: 40px; height: 40px; margin-right: 10px; border-radius: 50%; background: color-mix(in srgb, var(--tint) 18%, #fff); color: var(--tint); }
+.mark svg { width: 22px; }
+.chips .mark { width: 22px; height: 22px; margin: 0 6px 0 -4px; background: none; }
+
+/* 预算 */
+.home-budget { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; padding: 0; background: none; }
+.home-budget .budget-bar { align-content: start; padding: 14px; border-radius: 22px; background: var(--surface); }
+.budget-bar { display: grid; gap: 2px; }
+.budget-bar .bar-label > span { font-size: 17px; font-weight: 700; }
+.budget-bar .bar-label small { width: auto; }
+.budget-left { font-size: 34px; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.25; overflow-wrap: anywhere; }
+.budget-left span { margin-right: 8px; font-size: 15px; font-weight: 500; letter-spacing: 0; }
+.home-budget .budget-left { font-size: 22px; }
+/* 金额很长时缩小，不要在数字中间换行 */
+.budget-bar .bar-label ~ .budget-left.long { font-size: 24px; }
+.home-budget .budget-bar .bar-label ~ .budget-left.long { font-size: 16px; }
+.cards .card .card-amount.long { font-size: 14px; }
+.budget-bar:is([data-level='1'], [data-level='2']) .budget-left { color: var(--danger); }
+.budget-bar:is([data-level='1'], [data-level='2']) .budget-state { color: var(--danger); font-weight: 700; }
+.plain-list > .panel { border-radius: var(--radius); }
+.plain-list > .perch { margin-top: calc(var(--perch-gap) - 8px); }
+.budget-figures { padding-top: 12px; border-top: 1.5px dashed var(--line); }
+
+.meter { position: relative; display: flex; align-items: center; justify-content: space-between; height: 40px; }
+.home-budget .meter { height: 30px; }
+.fish { color: var(--fish); }
+.fish svg { flex: 0 1 42px; min-width: 0; }
+.fish .eaten { color: var(--line); }
+.yarn { --ball: 36px; color: var(--yarn); }
+.home-budget .yarn { --ball: 26px; }
+.yarn::before { content: ''; position: absolute; inset: auto 0 5px; height: 4px; border-radius: 2px; background: var(--line); }
+.yarn i { position: absolute; bottom: 3px; left: 0; width: calc((100% - var(--ball)) * var(--share) + var(--ball) / 2); height: 8px; background: linear-gradient(currentColor, currentColor) 0 3px / 100% 3px no-repeat, var(--surface); mask: none; }
+.yarn svg { position: absolute; bottom: 3px; left: calc((100% - var(--ball)) * var(--share)); width: var(--ball); height: var(--ball); }
+
+/* 统计：结余放最大 */
+.month.month-3 { position: relative; grid-template-columns: auto 1fr; gap: 4px 24px; margin: 0; padding: 18px 20px; border-radius: 30px; background: var(--hero); color: var(--hero-ink); }
+.month-3 dt { color: var(--hero-muted); }
+.month-3 > :last-child { grid-column: 1 / -1; order: -1; }
+.month-3 > :last-child dd { font-size: clamp(28px, 10vw, 40px); letter-spacing: -0.02em; line-height: 1.25; }
+.bar-track i { height: 10px; border-radius: 5px; }
+
+/* 记一笔 */
+.entry-top { background: var(--page-art) center 0 / max(100%, 390px) 100% no-repeat, var(--ground), var(--bg); }
+.tabs { gap: 0; }
+.tabs button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 20px; }
+.tabs button[aria-selected='true'] { background: var(--hero); color: var(--hero-ink); font-weight: 700; }
+.entry .perch { margin-top: calc(var(--perch-gap) * 0.62); }
+.entry .peek { top: calc(-0.8 * var(--peek-height)); width: calc(0.8 * var(--peek-width)); }
+.amount-field { position: relative; align-items: center; min-height: 72px; padding: 0 20px; border: 0; border-radius: 28px; background: var(--hero); color: var(--hero-ink); font-weight: 700; }
+.amount-field input:not([type='checkbox']) { min-height: 72px; border-radius: 0; color: inherit; font-size: 38px; font-weight: var(--number-weight); }
+.amount-field ::placeholder { color: var(--hero-muted); opacity: 0.7; }
+.amount-hint { padding: 0 6px; }
+.category-grid button { border-color: transparent; border-radius: 20px; }
+.entry-bottom { border-top: 0; border-radius: 26px 26px 0 0; background: var(--key-area); }
+.keypad button { border-color: transparent; border-radius: 18px; font-weight: 600; }
+/* 打字或屏幕矮的时候，把位置让给表单。 */
+.entry:has(.typing) .peek { display: none; }
+@media (max-height: 700px) {
+  .entry .peek { display: none; }
+  .entry .perch { margin-top: 4px; }
+}
+
+/* 更换风格 */
+.themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 14px; margin-top: 16px; }
+.theme-choice { position: relative; cursor: pointer; }
+.theme-choice input { position: absolute; opacity: 0; }
+.theme-choice img { display: block; width: 100%; height: auto; margin-bottom: 8px; border-radius: 18px; box-shadow: 0 0 0 1px var(--line); }
+.theme-choice input:checked + img { outline: 3px solid var(--accent); outline-offset: 2px; }
+.theme-choice input:focus-visible + img { outline: 3px solid var(--accent); outline-offset: 5px; }
+.theme-name { font-weight: 700; }
+.theme-choice input:checked ~ .theme-name::after { content: ' ✓'; color: var(--accent); }

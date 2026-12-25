@@ -4,8 +4,9 @@ import { BudgetBar } from '../components/BudgetBar'
 import { FormError, Page } from '../components/Page'
 import { RecordList } from '../components/RecordList'
 import { db } from '../db/db'
-import { addDays, budgetHistory, currentBudgets, periodAt, scopeOf, SCOPES, type BudgetPeriod } from '../domain/budget'
+import { addDays, budgetHistory, budgetLevel, currentBudgets, periodAt, scopeOf, SCOPES, type BudgetPeriod } from '../domain/budget'
 import { todayInMalaysia } from '../domain/date'
+import { Peek } from '../themes/art'
 import { cycleLabel, periodLabel, scopeName } from '../ui/budget'
 import { useLedger } from '../ui/LedgerContext'
 import { dayLabel } from '../ui/text'
@@ -52,10 +53,11 @@ export function BudgetPage() {
           const budget = budgets[scope]
           const name = scopeName(ledger, scope)
           return (
-            <li key={scope} className="panel" aria-label={`${name}的预算`}>
+            <li key={scope} className={budget ? 'panel perch' : 'panel'} aria-label={`${name}的预算`}>
+              {budget && <Peek mood={budgetLevel(budget) === 0 ? 'happy' : 'worry'} />}
               {budget ? (
                 <Link className="budget-card" to={`/budget/${scope}`}>
-                  <BudgetBar name={name} budget={budget} />
+                  <BudgetBar name={name} scope={scope} budget={budget} />
                   <BudgetFigures budget={budget} />
                 </Link>
               ) : <p className="budget-card">{name}<small>没有设额度，所以不提醒。</small></p>}
@@ -106,7 +108,7 @@ export function BudgetScopePage() {
 
   return (
     <Page title={`${name}的预算`} back="/budget">
-      <div className="panel budget-card"><BudgetBar name={periodLabel(current)} budget={current} /><BudgetFigures budget={current} /></div>
+      <div className="panel budget-card"><BudgetBar name={periodLabel(current)} scope={scope} budget={current} /><BudgetFigures budget={current} /></div>
       <div className="section-title"><h2>这一期的支出</h2></div>
       {records.length === 0 ? <p className="muted">还没有。</p> : <RecordList transactions={records} />}
       {past.length > 0 && (

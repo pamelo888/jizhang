@@ -12,7 +12,7 @@ import { currentBudgets, SCOPES } from '../domain/budget'
 import { CURRENCIES, sortCurrencies, type Currency } from '../domain/currency'
 import { monthOf, todayInMalaysia } from '../domain/date'
 import { debtsOf, debtTotals } from '../domain/debts'
-import { disposableTotal, monthSummary, newestFirst, spendingCurrencies } from '../domain/ledger'
+import { disposableTotal, HOME_ACCOUNTS, monthSummary, newestFirst, spendingCurrencies } from '../domain/ledger'
 import { scopeName } from '../ui/budget'
 import { AccountMark, HomeArt } from '../themes/art'
 import { useLedger } from '../ui/LedgerContext'
@@ -77,7 +77,7 @@ export function HomePage() {
         </div>
 
         <ul className="cards" aria-label="账户">
-          {activeAccounts.map((account) => (
+          {activeAccounts.slice(0, HOME_ACCOUNTS).map((account) => (
             <li key={account.id}>
               <Link className="card" to={`/accounts/${account.id}`} style={{ '--tint': account.color }}>
                 <span className="card-name"><AccountMark account={account} />{account.name}</span>
@@ -86,7 +86,11 @@ export function HomePage() {
               </Link>
             </li>
           ))}
-          <li className="add-item"><Link className="card card-add" to="/accounts/new"><Icon name="plus" />添加账户</Link></li>
+          <li className="add-item">
+            {activeAccounts.length > HOME_ACCOUNTS
+              ? <Link className="card card-add" to="/accounts">查看全部 {activeAccounts.length} 个账户<Icon name="chevron" /></Link>
+              : <Link className="card card-add" to="/accounts/new"><Icon name="plus" />添加账户</Link>}
+          </li>
         </ul>
       </div>
 

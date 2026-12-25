@@ -2,6 +2,9 @@ import type { Account, Transaction } from '../db/types'
 import { sortCurrencies, type Currency } from './currency'
 import { monthOf } from './date'
 
+/** 首页最多显示几个账户，其余的收进「查看全部」。 */
+export const HOME_ACCOUNTS = 4
+
 /** 余额、总额和月度收支都从记录实时算出，全 App 只用这里的算法（SPEC 4.3、4.4）。 */
 
 export type BalanceInput = Pick<

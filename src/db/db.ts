@@ -20,6 +20,39 @@ export function newLedgerId(now: number): string {
   return `${todayInMalaysia(now)}-${crypto.randomUUID().slice(0, 6)}`
 }
 
+/**
+ * 手机会暂停在背景的页面。读写到一半被暂停的话，账本会一直被占住，别的页面（例如 App 和 Chrome 标签）都存不了，
+ * 要等它恢复。所以暂停前先放弃还没完成的：读取会在恢复时重来，写入会完整取消，并照常说明没有存好。
+ */
+function releaseWhenFrozen(target: Dexie): void {
+  if (typeof document === 'undefined') return
+  const active = new Set<IDBTransaction>()
+  target.use({
+    stack: 'dbcore',
+    name: 'release-when-frozen',
+    create: (core) => ({
+      ...core,
+      transaction: (tables, mode, options) => {
+        const transaction = core.transaction(tables, mode, options) as IDBTransaction
+        active.add(transaction)
+        const done = () => { active.delete(transaction) }
+        transaction.addEventListener('complete', done)
+        transaction.addEventListener('abort', done)
+        return transaction
+      },
+    }),
+  })
+  document.addEventListener('freeze', () => {
+    for (const transaction of active) {
+      try {
+        transaction.abort()
+      } catch {
+        // 刚好完成了。
+      }
+    }
+  })
+}
+
 export class LedgerDB extends Dexie {
   accounts!: EntityTable<Account, 'id'>
   categories!: EntityTable<Category, 'id'>
@@ -58,6 +91,7 @@ export class LedgerDB extends Dexie {
       await cycles.bulkAdd(split)
     })
     this.on('populate', () => this.writePresets())
+    releaseWhenFrozen(this)
   }
 
   async writePresets(now: number = Date.now()): Promise<void> {

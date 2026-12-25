@@ -161,3 +161,46 @@ test('在背景的页面不读账本，回来时才更新', async ({ page, conte
   await setVisibility('visible')
   await expect(total(page)).toContainText('RM200.00')
 })
+
+test('另一个页面读账本读到一半被手机暂停时，这边照样马上存好', async ({ page, context }) => {
+  await setUp(page)
+  const other = await context.newPage()
+  // 下一次读整本账时停在一半，等着被暂停。
+  await other.addInitScript(() => {
+    const state = window as { holdNext?: boolean; holding?: boolean }
+    const start = IDBDatabase.prototype.transaction
+    IDBDatabase.prototype.transaction = function (...args) {
+      const transaction = start.apply(this, args)
+      if (state.holdNext && transaction.mode === 'readonly' && transaction.objectStoreNames.length > 5) {
+        state.holdNext = false
+        state.holding = true
+        const store = transaction.objectStore('transactions')
+        const hold = () => { if (state.holding) store.count().onsuccess = hold }
+        hold()
+      }
+      return transaction
+    }
+  })
+  await other.goto(`${TEST}#/settings`)
+  await expect(other.getByText('版本', { exact: true })).toBeVisible()
+  await other.evaluate(() => { (window as { holdNext?: boolean }).holdNext = true })
+
+  const spend = async (sen: string) => {
+    await open(page, 'new')
+    await amount(page).fill(sen)
+    await page.getByRole('button', { name: '吃', exact: true }).click()
+    await save(page)
+  }
+  await spend('10')
+  await expect(total(page)).toContainText('RM200.00')
+  await other.waitForFunction(() => (window as { holding?: boolean }).holding)
+  // Playwright 里的页面不会真的被暂停，所以只送出浏览器在暂停前发的通知。
+  await other.evaluate(() => { document.dispatchEvent(new Event('freeze')) })
+
+  await spend('5')
+  await expect(total(page)).toContainText('RM195.00', { timeout: 1_500 })
+
+  // 放弃读取的页面会重新读，看到最新的账。
+  await open(other, '')
+  await expect(total(other)).toContainText('RM195.00')
+})

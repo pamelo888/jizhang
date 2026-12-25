@@ -16,10 +16,10 @@ export function SignedAmount({ tx, accountId }: { tx: Transaction; accountId?: s
 }
 
 export function RecordRow({ tx, showDate, accountId }: { tx: Transaction; showDate?: string; accountId?: string }) {
-  const { icon, title, details, linkId } = describe(tx, useLedger(), accountId)
+  const { icon, color, title, details, linkId } = describe(tx, useLedger(), accountId)
   return (
     <Link className="row" to={`/records/${linkId}`}>
-      <span className="emoji" aria-hidden="true">{icon}</span>
+      <span className="emoji" style={{ '--tint': color }} aria-hidden="true">{icon}</span>
       <span className="row-text">
         <span>{title}</span>
         <small>{[showDate, ...details].filter(Boolean).join(' · ')}</small>

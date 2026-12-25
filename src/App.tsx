@@ -27,6 +27,7 @@ import { RecordsPage } from './pages/RecordsPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SetupPage } from './pages/SetupPage'
 import { StatsPage } from './pages/StatsPage'
+import { ThemePage } from './pages/ThemePage'
 import { TrashPage } from './pages/TrashPage'
 import { TripPage } from './pages/TripPage'
 import { TripsPage } from './pages/TripsPage'
@@ -100,6 +101,7 @@ function Shell() {
           <Route path="/budget/:scope" element={<BudgetScopePage />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/theme" element={<ThemePage />} />
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/categories/new" element={<CategoryEditPage />} />
           <Route path="/categories/:id" element={<CategoryEditPage />} />

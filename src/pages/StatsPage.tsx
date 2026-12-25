@@ -7,6 +7,7 @@ import { TrendChart } from '../components/TrendChart'
 import { monthOf, todayInMalaysia } from '../domain/date'
 import { summarize } from '../domain/ledger'
 import { addMonths, categoryTotals, monthRange, tripRecords } from '../domain/stats'
+import { Peek } from '../themes/art'
 import { useLedger } from '../ui/LedgerContext'
 import { monthLabel } from '../ui/text'
 
@@ -60,11 +61,14 @@ export function StatsPage() {
         <button type="button" className="icon-button" aria-label="下个月" disabled={month === thisMonth}
           onClick={() => show(addMonths(month, 1))}><Icon name="chevron" /></button>
       </div>
-      <dl className="month month-3">
-        <div><dt>收入</dt><dd>{rm(incomeSen)}</dd></div>
-        <div><dt>{expenseSen < 0 ? '净退款' : '支出'}</dt><dd>{rm(Math.abs(expenseSen))}</dd></div>
-        <div><dt>{balanceSen < 0 ? '多花了' : '结余'}</dt><dd>{rm(Math.abs(balanceSen))}</dd></div>
-      </dl>
+      <div className="perch">
+        <Peek mood={balanceSen < 0 ? 'worry' : 'happy'} />
+        <dl className="month month-3">
+          <div><dt>收入</dt><dd>{rm(incomeSen)}</dd></div>
+          <div><dt>{expenseSen < 0 ? '净退款' : '支出'}</dt><dd>{rm(Math.abs(expenseSen))}</dd></div>
+          <div><dt>{balanceSen < 0 ? '多花了' : '结余'}</dt><dd>{rm(Math.abs(balanceSen))}</dd></div>
+        </dl>
+      </div>
 
       <section aria-label="支出分类">
         <div className="section-title"><h2>钱花在哪</h2></div>

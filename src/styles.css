@@ -1,17 +1,10 @@
 :root {
-  color-scheme: light;
-  --bg: #f6f7f5;
-  --surface: #ffffff;
-  --ink: #1c2421;
-  --muted: #5d6863;
-  --line: #e1e5e2;
-  --accent: #0f6b52;
-  --accent-soft: #e2f0ea;
   --danger: #b3261e;
   --warn-bg: #fff1d3;
   --warn-ink: #553a00;
   --nav-height: 64px;
   --radius: 14px;
+  --gutter: 20px;
 }
 
 * { box-sizing: border-box; min-width: 0; }
@@ -67,12 +60,12 @@ input:not([type='checkbox'], [type='radio']), select {
   font: inherit;
 }
 input:disabled { opacity: 0.6; }
-::placeholder { color: #7c8782; }
+::placeholder { color: var(--placeholder); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* 骨架 */
 
-main { max-width: 720px; margin: 0 auto; padding: 12px 20px 32px; }
+main { max-width: 720px; margin: 0 auto; padding: 12px var(--gutter) 32px; }
 .app { padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom)); }
 
 .test-banner {
@@ -150,7 +143,7 @@ main { max-width: 720px; margin: 0 auto; padding: 12px 20px 32px; }
 .row-text { flex: 1; overflow-wrap: anywhere; }
 .emoji { flex: none; font-size: 24px; line-height: 1; }
 .money { flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }
-.money.plus { color: var(--accent); }
+.money.plus { color: var(--plus); }
 .day { margin-bottom: 20px; }
 .day h2 { margin-bottom: 6px; color: var(--muted); font-size: 14px; font-weight: 500; }
 
@@ -191,7 +184,7 @@ main { max-width: 720px; margin: 0 auto; padding: 12px 20px 32px; }
 .filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .filter-result { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 
-/* 统计：蓝色是收入、橙色是支出，已检查色弱也分得开。 */
+/* 统计 */
 
 .month-switch { display: flex; align-items: center; justify-content: space-between; }
 .month-switch h2 { font-size: 18px; }
@@ -199,9 +192,9 @@ main { max-width: 720px; margin: 0 auto; padding: 12px 20px 32px; }
 .bar-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .bar-label small { flex: none; width: 56px; text-align: right; }
 .bar-track { flex: 1; }
-.bar-track i { display: block; min-width: 2px; height: 8px; border-radius: 0 4px 4px 0; background: #eb6834; }
-[aria-label='收入分类'] .bar-track i, .bar-income { background: #2a78d6; }
-.bar-expense { background: #eb6834; }
+.bar-track i { display: block; min-width: 2px; height: 8px; border-radius: 0 4px 4px 0; background: var(--expense); }
+[aria-label='收入分类'] .bar-track i, .bar-income { background: var(--income); }
+.bar-expense { background: var(--expense); }
 .trend { display: grid; gap: 12px; padding: 16px; }
 .legend { display: flex; align-items: center; gap: 16px; font-size: 14px; }
 .legend span { display: flex; align-items: center; gap: 6px; }
@@ -223,16 +216,6 @@ main { max-width: 720px; margin: 0 auto; padding: 12px 20px 32px; }
 /* 预算 */
 
 .budget-card { display: grid; gap: 14px; padding: 16px; color: inherit; text-decoration: none; }
-.home-budget { margin-top: 16px; }
-.budget-bar { display: grid; gap: 6px; }
-.budget-bar .bar-label small { width: auto; }
-.budget-track { height: 8px; border-radius: 4px; background: var(--accent-soft); }
-.budget-track i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
-[data-level='1'] .budget-track { background: #fbe6bd; }
-[data-level='1'] .budget-track i { background: #c98a00; }
-[data-level='2'] .budget-track i { background: var(--danger); }
-.budget-bar[data-level='1'] > small { color: var(--warn-ink); }
-.budget-bar[data-level='2'] > small { color: var(--danger); }
 .budget-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-variant-numeric: tabular-nums; }
 .budget-figures dt { color: var(--muted); font-size: 13px; }
 .empty p + p { margin-top: 16px; }
@@ -272,7 +255,7 @@ main { max-width: 720px; margin: 0 auto; padding: 12px 20px 32px; }
 .viewer-missing { align-self: center; padding: 24px; text-align: center; }
 .sr-only { position: absolute; overflow: hidden; width: 1px; height: 1px; clip-path: inset(50%); white-space: nowrap; }
 
-/* 首页 */
+/* 首页（其余在 themes/look.css） */
 
 .total { padding: 4px 0 20px; }
 .total-amount {
@@ -283,24 +266,6 @@ main { max-width: 720px; margin: 0 auto; padding: 12px 20px 32px; }
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
-.cards { display: flex; gap: 10px; margin: 0 -20px; padding: 0 20px 4px; overflow-x: auto; scrollbar-width: none; }
-.cards li { flex: none; }
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 132px;
-  min-height: 92px;
-  padding: 14px;
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: inherit;
-  text-decoration: none;
-}
-.card-name { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; white-space: nowrap; }
-.card-name i { width: 10px; height: 10px; border-radius: 50%; }
-.card-amount { font-size: 19px; font-variant-numeric: tabular-nums; font-weight: 600; }
-.card-add { align-items: center; justify-content: center; border: 1px dashed #b9c2bd; background: none; color: var(--muted); font-size: 14px; }
 .month { display: grid; grid-template-columns: 1fr 1fr; margin-top: 16px; padding: 14px 16px; border-radius: var(--radius); background: var(--surface); }
 .month dt { color: var(--muted); font-size: 14px; }
 .month dd { font-variant-numeric: tabular-nums; font-weight: 600; overflow-wrap: anywhere; }
@@ -332,7 +297,7 @@ main { max-width: 720px; margin: 0 auto; padding: 12px 20px 32px; }
   height: 32px;
   margin: 0;
   border-radius: 16px;
-  background: #87918c;
+  background: var(--switch-off);
   appearance: none;
   cursor: inherit;
 }
@@ -365,7 +330,7 @@ button[aria-pressed='true']:not(.icon-button, .balance-input button) {
 
 /* 记一笔 */
 
-.entry-top { position: sticky; top: 0; z-index: 1; margin: -12px -20px 0; padding: 6px 20px 4px; background: var(--bg); }
+.entry-top { position: sticky; top: 0; z-index: 1; margin: -12px calc(-1 * var(--gutter)) 0; padding: 6px var(--gutter) 4px; background: var(--bg); }
 .entry-top .page-header { margin-bottom: 0; }
 .tabs { display: flex; flex: 1; justify-content: center; gap: 4px; margin-right: 34px; }
 .tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--muted); }
@@ -396,7 +361,7 @@ button[aria-pressed='true']:not(.icon-button, .balance-input button) {
   position: sticky;
   bottom: 0;
   z-index: 1;
-  margin: 0 -20px;
+  margin: 0 calc(-1 * var(--gutter));
   padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
   background: var(--bg);
@@ -404,14 +369,14 @@ button[aria-pressed='true']:not(.icon-button, .balance-input button) {
 .entry-bottom .form-error { padding: 0 8px 8px; }
 .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .keypad button { min-height: 48px; padding: 0; font-size: 21px; user-select: none; }
-.keypad .key-side { background: #e9edea; }
+.keypad .key-side { background: var(--key-side); }
 .keypad .key-save { grid-column: span 2; font-size: 17px; }
 
 .toast-area { position: fixed; inset: auto 16px calc(var(--nav-height) + 16px + env(safe-area-inset-bottom)); z-index: 2; display: grid; justify-items: center; pointer-events: none; }
 /* 记账时放到上方，不挡住保存键。 */
 .on-form ~ .toast-area { inset: calc(40px + env(safe-area-inset-top)) 16px auto; }
 .toast { display: flex; align-items: center; gap: 8px; max-width: 480px; min-height: 48px; padding: 4px 16px; border-radius: 12px; background: var(--ink); color: #fff; }
-.toast button { pointer-events: auto; padding: 0 8px; border: 0; background: none; color: #8fe0c4; font-weight: 600; }
+.toast button { pointer-events: auto; padding: 0 8px; border: 0; background: none; color: var(--toast-link); font-weight: 600; }
 
 @media (max-width: 767px) {
   /* 填表时让出导航的位置；打字时手机键盘会弹出，收起数字键，只留保存。 */

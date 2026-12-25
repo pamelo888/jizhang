@@ -26,6 +26,7 @@ npm run test:e2e                                 # 真实浏览器测试，要�
 | `src/domain/` | 金额、日期等纯计算，不碰界面和数据库 |
 | `src/db/` | 数据结构和 IndexedDB |
 | `src/pages/`、`src/components/` | 界面 |
+| `src/themes/` | 界面风格：清单、颜色、图画和「更换风格」的小样图 |
 | `src/photos/` | 照片的压缩、保存、导出和找回 |
 | `src/backup/` | 备份、恢复、CSV 和自动备份 |
 | `google-drive/` | 放在备份账号里的脚本和[设置步骤](google-drive/README.md) |
@@ -36,3 +37,11 @@ npm run test:e2e                                 # 真实浏览器测试，要�
 合并到 `main` 后，测试通过就自动发布测试版。正式版只在 `release/production-ref` 填入 `main` 上的提交编号后才更新。
 
 以下几项一旦有人开始记账就不能改，否则用户会看到一本空账：网址、`src/db/db.ts` 里的数据库名称、已发布的数据库版本定义。
+
+## 添加一种界面风格
+
+1. 在 `src/themes/themes.ts` 的清单加一项，图片放进 `src/themes/images/<风格>/`。
+2. 在 `src/themes/themes.css` 写它的颜色；要改排版时另开一个 `<风格>.css`，并在 `src/main.tsx` 引入。
+3. 构建后运行 `node scripts/theme-previews.mjs` 重拍小样图，再构建一次。
+
+选了哪种风格只存在这台设备（localStorage），不进账本和备份。已发布的风格 `id` 不要改名，否则选了它的人会变回默认风格。

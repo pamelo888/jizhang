@@ -41,7 +41,7 @@ test('App 一直开着，过了午夜和月底，今天、本月和预算会跟�
   await page.clock.runFor(3 * 60_000)
   await expect(month).not.toContainText('RM30.00')
   await expect(page.getByRole('main')).toContainText('1月31日 星期日')
-  await expect(page.getByRole('link', { name: '预算进度' })).toContainText('RM0.00 / RM170.00')
+  await expect(page.getByRole('link', { name: '预算进度' })).toContainText('还剩RM170.00已用 0%')
 
   await page.goto(`${TEST}#/new`)
   await page.getByLabel('金额', { exact: true }).fill('8')

@@ -4,6 +4,7 @@ import { Keypad } from '../../components/Keypad'
 import { FormError } from '../../components/Page'
 import { pressKey } from '../../domain/keypad'
 import { formatRM, parseAmount } from '../../domain/money'
+import { Peek } from '../../themes/art'
 import { useGoBack } from '../../ui/navigation'
 import { MONEY_ERRORS } from '../../ui/text'
 
@@ -37,12 +38,15 @@ export function AmountForm({ heading, amountText, onAmount, busy, error, onSubmi
           <button type="button" className="icon-button back" onClick={goBack} aria-label="关闭"><Icon name="close" /></button>
           {heading}
         </header>
-        <label className="amount-field">
-          <span>RM</span>
-          {/* inputMode="none"：手机上用下面的键盘，电脑上可以直接打字。 */}
-          <input aria-label="金额" inputMode="none" autoComplete="off" autoFocus placeholder="0.00"
-            value={amountText} onChange={(event) => onAmount(event.target.value)} />
-        </label>
+        <div className="perch">
+          <Peek mood="open" />
+          <label className="amount-field">
+            <span>RM</span>
+            {/* inputMode="none"：手机上用下面的键盘，电脑上可以直接打字。 */}
+            <input aria-label="金额" inputMode="none" autoComplete="off" autoFocus placeholder="0.00"
+              value={amountText} onChange={(event) => onAmount(event.target.value)} />
+          </label>
+        </div>
         <p className="amount-hint" aria-live="polite">
           {problem ? <span className="bad">{problem}</span>
             : amount.ok && /[+\-−]/.test(amountText.trim()) ? `= ${formatRM(amount.sen)}` : ''}

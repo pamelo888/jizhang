@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon'
 import { Page } from '../components/Page'
 import { Switch } from '../components/Switch'
 import { clearAll, db } from '../db/db'
+import { useTheme } from '../themes/useTheme'
 import { useLedger } from '../ui/LedgerContext'
 
 type Status = 'checking' | 'ready' | 'unavailable'
@@ -27,6 +28,7 @@ function useOfflineStatus(): Status {
 export function SettingsPage() {
   const offline = useOfflineStatus()
   const { settings } = useLedger()
+  const theme = useTheme()
 
   return (
     <Page title="设置" back="/">
@@ -36,6 +38,7 @@ export function SettingsPage() {
         ))}
       </div>
       <div className="panel">
+        <Link className="row" to="/theme"><span className="row-text">更换风格</span><small>{theme.name}</small><Icon name="chevron" /></Link>
         <Switch label="打开 App 直接记一笔" checked={settings.openToEntry}
           onChange={(openToEntry) => void updatePreferences(db, { openToEntry })} />
       </div>

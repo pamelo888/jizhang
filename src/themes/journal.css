@@ -1,0 +1,43 @@
+/* 手帐：便利贴、纸胶带、荧光笔。背景是干净的纸，只在角落有一点水彩。 */
+
+[data-theme='journal'] { --tape: #f2a7b5; }
+[data-theme='journal'] body { font-size: 17px; font-weight: 400; font-synthesis-weight: none; }
+[data-theme='journal'] .nav-primary .nav-icon { background: #cf3a2c; }
+[data-theme='journal'] small, [data-theme='journal'] .budget-figures dt { font-size: 15px; }
+[data-theme='journal'] .hero .total { padding: 0 8px 12px; background: none; color: var(--ink); }
+[data-theme='journal'] .hero .muted { color: var(--muted); }
+[data-theme='journal'] .hero .muted:last-child { margin-top: 6px; color: var(--danger); }
+[data-theme='journal'] .home-art { transform: rotate(7deg); }
+[data-theme='journal'] .total-amount { align-self: flex-start; width: fit-content; margin-left: -6px; padding: 0 6px; background: linear-gradient(transparent 56%, #ffe36e 56%, #ffe36e 90%, transparent 90%); letter-spacing: 0; line-height: 1.1; }
+[data-theme='journal'] :is(.section-title h2, .day h2) { padding: 0 6px; background: linear-gradient(transparent 55%, #ffe36e 55%, #ffe36e 92%, transparent 92%); }
+[data-theme='journal'] .day h2 { width: fit-content; }
+
+/* 便利贴 */
+[data-theme='journal'] .cards { gap: 22px 16px; margin: 8px 8px 0; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+[data-theme='journal'] .card:not(.card-add) { position: relative; grid-template-columns: 1fr; align-content: end; min-height: 88px; padding: 18px 14px 8px; border-radius: 0; background: #ffec9e; box-shadow: 0 3px 5px rgb(43 46 56 / 0.16); transform: rotate(-1.5deg); }
+[data-theme='journal'] .card > * { display: block; grid-column: 1; color: inherit; }
+[data-theme='journal'] .card-name { font-size: 16px; }
+[data-theme='journal'] .card-amount { font-size: 26px; line-height: 1.15; }
+[data-theme='journal'] li:nth-child(4n + 2) .card { background: #ddebc8; transform: rotate(1.2deg); --tape: #9cc7e8; }
+[data-theme='journal'] li:nth-child(4n + 3) .card { background: #cfe3f7; transform: rotate(1deg); --tape: #f5c76b; }
+[data-theme='journal'] li:nth-child(4n) .card { background: #f9d5dc; transform: rotate(-1.2deg); --tape: #a9d3b0; }
+[data-theme='journal'] .add-item .card.card-add { background: none; transform: none; }
+
+/* 纸胶带 */
+[data-theme='journal'] :is(.card:not(.card-add), .month-3, .amount-field)::before { content: ''; position: absolute; top: -9px; left: 50%; width: 58px; height: 19px; margin-left: -29px; background: var(--tape); opacity: 0.85; transform: rotate(-2.5deg); }
+[data-theme='journal'] :is(.month-3, .amount-field)::before { left: 60px; }
+[data-theme='journal'] :is(.month.month-3, .amount-field) { border-radius: 4px; box-shadow: 0 3px 6px rgb(43 46 56 / 0.15); }
+[data-theme='journal'] .amount-field { font-weight: 400; }
+[data-theme='journal'] .amount-field input:not([type='checkbox']) { font-size: 42px; }
+
+[data-theme='journal'] :is(.panel, .month, .status-list):not(.home-budget, .month-3) { border: 1.5px solid var(--line); }
+[data-theme='journal'] .row .emoji { width: 36px; background: none; font-size: 24px; }
+[data-theme='journal'] .row:has(.emoji) + .row { border-top: 1.5px dashed var(--line); }
+[data-theme='journal'] .money { font-size: 19px; }
+[data-theme='journal'] .home-budget .budget-bar { padding: 4px 8px; background: none; }
+[data-theme='journal'] .budget-left { letter-spacing: 0; }
+[data-theme='journal'] .home-budget .budget-left { font-size: 26px; }
+
+.dots svg { flex: 0 1 28px; min-width: 0; height: 100%; max-height: 32px; overflow: visible; fill: none; stroke: var(--ink); stroke-width: 1.3; }
+.dots path { stroke: var(--income); stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.4; }
+:is([data-level='1'], [data-level='2']) .dots path { stroke: var(--danger); }

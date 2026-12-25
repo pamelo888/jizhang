@@ -12,7 +12,7 @@ export function CategoryBars({ totals, linkTo }: { totals: CategoryTotal[]; link
         const category = categoryById.get(categoryId)!
         return (
           <Link key={categoryId} className="row category-bar" to={linkTo(categoryId)}>
-            <span className="emoji" aria-hidden="true">{category.icon}</span>
+            <span className="emoji" style={{ '--tint': category.color }} aria-hidden="true">{category.icon}</span>
             <span className="row-text">
               <span className="bar-label"><span>{category.name}</span><span className="money">{share === null && '净退款 '}{rm(Math.abs(sen))}</span></span>
               {share !== null && (

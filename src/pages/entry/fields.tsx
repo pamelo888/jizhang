@@ -3,6 +3,7 @@ import type { Account, Transaction } from '../../db/types'
 import { isValidDate, todayInMalaysia } from '../../domain/date'
 import { accountBalances, lastAdjustmentDate } from '../../domain/ledger'
 import { formatSen } from '../../domain/money'
+import { AccountMark } from '../../themes/art'
 import type { Ledger } from '../../ui/LedgerContext'
 import { dayLabel } from '../../ui/text'
 
@@ -45,7 +46,9 @@ export function AccountChips({ legend, accounts, value, onChange, extra }: {
       <legend>{legend}</legend>
       <div className="chips">
         {accounts.map((a) => (
-          <button key={a.id} type="button" aria-pressed={a.id === value} onClick={() => onChange(a.id)}>{a.name}</button>
+          <button key={a.id} type="button" aria-pressed={a.id === value} style={{ '--tint': a.color }} onClick={() => onChange(a.id)}>
+            <AccountMark account={a} />{a.name}
+          </button>
         ))}
         {extra}
       </div>

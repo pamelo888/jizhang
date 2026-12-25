@@ -61,8 +61,8 @@ for (const network of ['没有网络', '有讯号但连不上'] as const) {
     await quick(page.getByRole('heading', { name: '现金', exact: true })).toBeVisible()
 
     await open(page, 'budget')
-    await page.getByRole('link', { name: '设置预算' }).click()
-    await page.getByRole('textbox', { name: /^吃/ }).fill('100')
+    await page.getByRole('link', { name: '设置吃的预算' }).click()
+    await page.getByLabel('每周的额度').fill('100')
     await page.getByRole('button', { name: '保存' }).click()
     await quick(page.getByText('RM10.00 / RM100.00')).toBeVisible()
 

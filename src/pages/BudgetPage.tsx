@@ -4,7 +4,7 @@ import { BudgetBar } from '../components/BudgetBar'
 import { FormError, Page } from '../components/Page'
 import { RecordList } from '../components/RecordList'
 import { db } from '../db/db'
-import { addDays, budgetHistory, budgetLevel, currentBudgets, periodAt, scopeOf, SCOPES, type BudgetPeriod } from '../domain/budget'
+import { addDays, baseAt, budgetHistory, budgetLevel, currentBudgets, scopeOf, SCOPES, type BudgetPeriod, type Scope } from '../domain/budget'
 import { todayInMalaysia } from '../domain/date'
 import { Peek } from '../themes/art'
 import { cycleLabel, periodLabel, scopeName } from '../ui/budget'
@@ -14,66 +14,64 @@ import { useAction } from '../ui/Toast'
 
 export function BudgetPage() {
   const ledger = useLedger()
-  const { budgetCycles } = ledger
-  const { busy, error, run } = useAction()
-  const today = todayInMalaysia()
-  const period = periodAt(budgetCycles, today)
-
-  if (!period) {
-    return (
-      <Page title="预算">
-        <div className="empty">
-          <p>给「吃」和「玩」各设一个额度，例如每周吃 RM100。<br />没花完的加到下一期，超支的从下一期扣。</p>
-          <p><Link className="button primary" to="/budget/cycle">设置预算</Link></p>
-        </div>
-      </Page>
-    )
-  }
-
-  const budgets = currentBudgets(ledger, today)
-  const cycle = budgetCycles.find((c) => c.id === period.cycleId)!
-  const pending = budgetCycles.find((c) => c.effectiveFrom > today)
-  const daysLeft = Math.round((Date.parse(period.end) - Date.parse(today)) / 86_400_000) + 1
-
   return (
     <Page title="预算">
-      <p><strong>{periodLabel(period)}</strong><small>{cycleLabel(cycle)}，这一期{daysLeft === 1 ? '今天结束' : `还有 ${daysLeft} 天`}</small></p>
-      {pending && (
-        <div className="hint-box backup-reminder" role="note">
-          <p>{dayLabel(pending.effectiveFrom)}起改成{cycleLabel(pending)}，结转从 0 开始。在那之前照旧。</p>
-          <div className="button-row">
-            <button type="button" disabled={busy} onClick={() => void run(() => cancelPendingCycle(db))}>取消更换</button>
-          </div>
-        </div>
-      )}
-      <FormError text={error} />
-
       <ul className="plain-list">
-        {SCOPES.map((scope) => {
-          const budget = budgets[scope]
-          const name = scopeName(ledger, scope)
-          return (
-            <li key={scope} className={budget ? 'panel perch' : 'panel'} aria-label={`${name}的预算`}>
-              {budget && <Peek mood={budgetLevel(budget) === 0 ? 'happy' : 'worry'} />}
-              {budget ? (
-                <Link className="budget-card" to={`/budget/${scope}`}>
-                  <BudgetBar name={name} scope={scope} budget={budget} />
-                  <BudgetFigures budget={budget} />
-                </Link>
-              ) : <p className="budget-card">{name}<small>没有设额度，所以不提醒。</small></p>}
-            </li>
-          )
-        })}
+        {SCOPES.map((scope) => <ScopeCard key={scope} scope={scope} />)}
       </ul>
-      <div className="button-row record-actions">
-        <Link className="button" to="/budget/edit">修改额度</Link>
-        <Link className="button" to="/budget/cycle">更换周期</Link>
-      </div>
-      <p className="muted">
+      <p className="muted stats-tip">
         打开「出去玩」的支出都算{scopeName(ledger, 'play')}，其余分类是「{scopeName(ledger, 'eat')}」的算{scopeName(ledger, 'eat')}，别的支出不占预算。
         统计里仍按原来的分类算。
       </p>
     </Page>
+  )
+}
+
+/** 两个预算各有自己的周期和额度，分开显示，分开设置。 */
+function ScopeCard({ scope }: { scope: Scope }) {
+  const ledger = useLedger()
+  const { budgetCycles, budgets } = ledger
+  const { busy, error, run } = useAction()
+  const today = todayInMalaysia()
+  const name = scopeName(ledger, scope)
+  const budget = currentBudgets(ledger, today)[scope]
+  const pending = budgetCycles.find((c) => c.scope === scope && c.effectiveFrom > today)
+
+  if (!budget) {
+    return (
+      <li className="panel budget-card" aria-label={`${name}的预算`}>
+        <p>{name}<small>还没有设额度。可以自己选每周或每月，没花完的加到下一期，超支的从下一期扣。</small></p>
+        <div className="button-row"><Link className="button" to={`/budget/${scope}/edit`}>设置{name}的预算</Link></div>
+      </li>
+    )
+  }
+  const cycle = budgetCycles.find((c) => c.id === budget.cycleId)!
+  const daysLeft = Math.round((Date.parse(budget.end) - Date.parse(today)) / 86_400_000) + 1
+  const nextBase = pending && baseAt(budgets, scope, pending.effectiveFrom)
+  return (
+    <li className="panel perch" aria-label={`${name}的预算`}>
+      <Peek mood={budgetLevel(budget) === 0 ? 'happy' : 'worry'} />
+      <Link className="budget-card" to={`/budget/${scope}`}>
+        <BudgetBar name={name} scope={scope} budget={budget} />
+        <small>{periodLabel(budget)}，{daysLeft === 1 ? '今天结束' : `还有 ${daysLeft} 天`}</small>
+        <BudgetFigures budget={budget} />
+      </Link>
+      <div className="budget-setting">
+        {pending && (
+          <div className="hint-box backup-reminder" role="note">
+            <p>{dayLabel(pending.effectiveFrom)}起{nextBase ? `改成${cycleLabel(pending)}，额度 ${ledger.rm(nextBase)}` : '关闭'}。在那之前照旧。</p>
+            <div className="button-row">
+              <button type="button" disabled={busy} onClick={() => void run(() => cancelPendingCycle(db, scope))}>取消更换</button>
+            </div>
+          </div>
+        )}
+        <FormError text={error} />
+        <div className="setting-line">
+          <span>{cycleLabel(cycle)}</span>
+          <Link className="button" to={`/budget/${scope}/edit`} aria-label={`修改${name}的预算`}>修改</Link>
+        </div>
+      </div>
+    </li>
   )
 }
 

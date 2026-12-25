@@ -8,7 +8,7 @@ import { useLedger } from '../ui/LedgerContext'
 export function BudgetBar({ name, scope, budget, brief = false }: { name: string; scope: Scope; budget: BudgetPeriod; brief?: boolean }) {
   const { rm, categories } = useLedger()
   const { meter } = useTheme()
-  const { limitSen, usedSen, leftSen } = budget
+  const { limitSen, usedSen, leftSen, kind } = budget
   const level = budgetLevel(budget)
   const used = level === 2 ? 1 : usedSen / limitSen
   const leftLabel = leftSen < 0 ? '超支' : '还剩'
@@ -18,7 +18,7 @@ export function BudgetBar({ name, scope, budget, brief = false }: { name: string
       <span className="bar-label"><span>{name}</span><small>{brief ? leftLabel : `${rm(usedSen)} / ${rm(Math.max(0, limitSen))}`}</small></span>
       <strong className={left.length > 10 ? 'budget-left long' : 'budget-left'}>{!brief && <span>{leftLabel}</span>}{left}</strong>
       <BudgetMeter scope={scope} used={used} icon={categories.find((c) => c.systemKey === scope)!.icon} />
-      <small className="budget-state">{level > 0 && <b aria-hidden="true">! </b>}{leftSen > 0 ? `已用 ${Math.floor(used * 100)}%` : budgetState(budget, rm)}</small>
+      <small className="budget-state">{level > 0 && <b aria-hidden="true">! </b>}{brief && (kind === 'week' ? '每周 · ' : '每月 · ')}{leftSen > 0 ? `已用 ${Math.floor(used * 100)}%` : budgetState(budget, rm)}</small>
     </span>
   )
 }

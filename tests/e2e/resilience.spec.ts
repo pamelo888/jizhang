@@ -24,10 +24,10 @@ test('App 一直开着，过了午夜和月底，今天、本月和预算会跟�
   // 马来西亚时间 1 月 31 日 23:58。
   await page.clock.install({ time: new Date('2027-01-31T15:58:00Z') })
   await setUp(page)
-  await page.goto(`${TEST}#/budget/cycle`)
+  await page.goto(`${TEST}#/budget/eat/edit`)
   await page.getByRole('button', { name: '每月' }).click()
   await page.getByLabel(/从几号开始/).selectOption('1')
-  await page.getByRole('textbox', { name: /^吃/ }).fill('100')
+  await page.getByLabel('每月的额度').fill('100')
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByText('1月1日 – 1月31日')).toBeVisible()
   await page.goto(`${TEST}#/new`)
@@ -41,7 +41,7 @@ test('App 一直开着，过了午夜和月底，今天、本月和预算会跟�
   await page.clock.runFor(3 * 60_000)
   await expect(month).not.toContainText('RM30.00')
   await expect(page.getByRole('main')).toContainText('1月31日 星期日')
-  await expect(page.getByRole('link', { name: '预算进度' })).toContainText('还剩RM170.00已用 0%')
+  await expect(page.getByRole('link', { name: '预算进度' })).toContainText('还剩RM170.00每月 · 已用 0%')
 
   await page.goto(`${TEST}#/new`)
   await page.getByLabel('金额', { exact: true }).fill('8')

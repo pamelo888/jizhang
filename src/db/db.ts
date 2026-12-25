@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import { channel, type Channel } from '../channel'
+import { splitCycles } from '../domain/budget'
 import { todayInMalaysia } from '../domain/date'
 import { defaultSettings, presetCategories } from './presets'
 import type {
@@ -49,6 +50,13 @@ export class LedgerDB extends Dexie {
     this.version(2).stores({ drive: 'id' })
     this.version(3).stores({ photos: 'id, uploadedTo', photoFiles: 'id' }).upgrade((tx) =>
       tx.table('transactions').toCollection().modify({ photoIds: [] }))
+    // 「吃」和「玩」改成各有各的周期。
+    this.version(4).stores({ budgetCycles: 'id, &[scope+effectiveFrom]' }).upgrade(async (tx) => {
+      const cycles = tx.table('budgetCycles')
+      const split = splitCycles(await cycles.toArray(), await tx.table('budgets').toArray())
+      await cycles.clear()
+      await cycles.bulkAdd(split)
+    })
     this.on('populate', () => this.writePresets())
   }
 

@@ -2,11 +2,12 @@ import { RuleError } from '../actions/core'
 import type { Channel } from '../channel'
 import type { LedgerDB } from '../db/db'
 import type { Settings } from '../db/types'
+import { splitCycles } from '../domain/budget'
 import { todayInMalaysia } from '../domain/date'
 import { checkLedgerData, type LedgerData } from './schema'
 
 /** 备份文件的格式版本。数据结构有变时加 1，并在 upgrade 里把旧格式转成新的。 */
-export const BACKUP_FORMAT = 2
+export const BACKUP_FORMAT = 3
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export interface Backup {
@@ -15,11 +16,12 @@ export interface Backup {
   data: LedgerData
 }
 
-/** 第 1 版还没有照片。 */
+/** 第 1 版还没有照片；第 2 版以前，两个预算共用一个周期。 */
 function upgrade(format: number, data: unknown): unknown {
-  if (format >= 2) return data
-  const old = data as { transactions: object[] }
-  return { ...old, transactions: old.transactions.map((t) => ({ ...t, photoIds: [] })) }
+  let current = data as LedgerData
+  if (format < 2) current = { ...current, transactions: current.transactions.map((t) => ({ ...t, photoIds: [] })) }
+  if (format < 3) current = { ...current, budgetCycles: splitCycles(current.budgetCycles, current.budgets) }
+  return current
 }
 
 async function checksum(data: unknown): Promise<string> {

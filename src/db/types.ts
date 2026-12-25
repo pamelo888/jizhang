@@ -83,8 +83,10 @@ export interface Trip extends Timestamps {
   name: string
 }
 
+/** 「吃」和「玩」各有自己的周期。 */
 export interface BudgetCycle {
   id: string
+  scope: 'eat' | 'play'
   kind: 'week' | 'month'
   /** 每周：1～7（星期一至星期日）；每月：1～28。 */
   startDay: number

@@ -1,5 +1,6 @@
 import type { Budget, BudgetCycle, Category, Transaction } from '../db/types'
 import type { Currency } from './currency'
+import { DAY_MS } from './date'
 import { spendingOf } from './stats'
 
 /** 「吃」和「玩」的预算，规则见 SPEC 4.11。全部从记录和设置实时算出，不存任何结果。 */
@@ -10,7 +11,7 @@ export const SCOPES: Scope[] = ['eat', 'play']
 export type CycleRule = Pick<BudgetCycle, 'kind' | 'startDay'>
 
 export function addDays(date: string, days: number): string {
-  return new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10)
+  return new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10)
 }
 
 /** 1～7：星期一至星期日。 */
@@ -90,8 +91,13 @@ export function scopeOf(
   if (t.currency !== mainCurrency) return null
   const spending = spendingOf(t, byId)
   if (spending.type !== 'expense' || spending.parentTransferId !== null) return null
-  if (spending.isOuting) return 'play'
-  return categoryById.get(spending.categoryId!)?.systemKey === 'eat' ? 'eat' : null
+  return scopeOfSpending(spending.isOuting, categoryById.get(spending.categoryId!))
+}
+
+/** 「出去玩」不论分类都算玩，其余分类是「吃」的算吃。记账时的提示也用它。 */
+export function scopeOfSpending(isOuting: boolean, category: Category | undefined): Scope | null {
+  if (isOuting) return 'play'
+  return category?.systemKey === 'eat' ? 'eat' : null
 }
 
 export interface BudgetPeriod extends Period {

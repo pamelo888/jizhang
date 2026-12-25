@@ -5,12 +5,12 @@ import { createTransfer, updateTransfer } from '../../actions/transfers'
 import { db } from '../../db/db'
 import type { Transaction } from '../../db/types'
 import { CURRENCIES } from '../../domain/currency'
-import { formatMoney, parseAmount } from '../../domain/money'
+import { formatMoney, parseAmount, plainAmount } from '../../domain/money'
 import { useLedger } from '../../ui/LedgerContext'
 import { moneyError } from '../../ui/text'
 import { AmountForm } from './AmountForm'
 import {
-  AccountChips, balanceNotices, balancesAfter, CounterField, DateNote, defaultAccountId, Notices, plainAmount, selectableAccounts,
+  AccountChips, balanceNotices, balancesAfter, CounterField, DateNote, defaultAccountId, Notices, selectableAccounts,
   type DraftState,
 } from './fields'
 import { useSave } from './useSave'

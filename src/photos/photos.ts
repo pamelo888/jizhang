@@ -1,10 +1,11 @@
 import { RuleError } from '../actions/core'
 import type { LedgerDB } from '../db/db'
+import { DAY_MS } from '../domain/date'
 import { t } from '../i18n/t'
 
 export const MAX_PHOTOS = 3
 /** 恢复备份后，用不到的照片先留 30 天，万一又要恢复回来。 */
-const KEEP_UNUSED_MS = 30 * 24 * 60 * 60 * 1000
+const KEEP_UNUSED_MS = 30 * DAY_MS
 
 /** 压缩好、还没存进数据库的照片。用 ArrayBuffer 存，各种浏览器都可靠。 */
 export interface NewPhoto {
@@ -34,9 +35,11 @@ export async function sweepUnusedPhotos(db: LedgerDB, now = Date.now()): Promise
     const used = new Set((await db.transactions.toArray()).flatMap((t) => t.photoIds))
     const expired: string[] = []
     await db.photos.toCollection().modify((photo) => {
-      if (used.has(photo.id)) photo.unusedSince = null
-      else if (photo.unusedSince === null) photo.unusedSince = now
-      else if (now - photo.unusedSince >= KEEP_UNUSED_MS) expired.push(photo.id)
+      const unusedSince = used.has(photo.id) ? null : photo.unusedSince ?? now
+      if (unusedSince !== null && now - unusedSince >= KEEP_UNUSED_MS) expired.push(photo.id)
+      // 返回 false 才不会写入；否则每次打开 App 都会重写全部小图。
+      if (unusedSince === photo.unusedSince) return false
+      photo.unusedSince = unusedSince
     })
     await deletePhotos(db, expired)
   })

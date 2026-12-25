@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { baseAt, currentBudgets, periodAt } from '../../domain/budget'
+import { baseAt, currentBudgets, periodAt, scopeOfSpending } from '../../domain/budget'
 import { CURRENCIES } from '../../domain/currency'
 import { todayInMalaysia } from '../../domain/date'
 import { rule } from '../../actions/core'
@@ -70,7 +70,7 @@ export function IncomeExpenseForm({ type, heading, state, editing }: {
     }
     if (!periodOf('eat') && !periodOf('play')) return null
     if (currency !== mainCurrency) return t('预算只算{main}，这笔{currency}不占预算。', { main: CURRENCIES[mainCurrency].name, currency: CURRENCIES[currency].name })
-    const scope = isOuting ? 'play' : categoryById.get(categoryId)?.systemKey === 'eat' ? 'eat' : null
+    const scope = scopeOfSpending(isOuting, categoryById.get(categoryId))
     const period = scope && periodOf(scope)
     if (!period) return t('这笔不占预算。')
     const name = scopeName(ledger, scope)

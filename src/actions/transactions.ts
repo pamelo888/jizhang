@@ -1,7 +1,7 @@
 import type { LedgerDB } from '../db/db'
 import type { Transaction } from '../db/types'
 import { CURRENCIES, CURRENCY_CODES, type Currency } from '../domain/currency'
-import { checkRecordDate } from '../domain/date'
+import { checkRecordDate, DAY_MS } from '../domain/date'
 import { isDebt, settledSen, sumSettled } from '../domain/debts'
 import { sumSen } from '../domain/ledger'
 import { formatMoney, MAX_AMOUNT_SEN } from '../domain/money'
@@ -12,7 +12,6 @@ import { categoryName } from '../i18n/categoryName'
 import { t } from '../i18n/t'
 
 export const TRASH_DAYS = 30
-const DAY_MS = 24 * 60 * 60 * 1000
 
 export interface EntryInput {
   type: 'expense' | 'income'

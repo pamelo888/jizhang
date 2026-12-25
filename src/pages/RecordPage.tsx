@@ -5,7 +5,7 @@ import { restoreTransaction, trashTransaction } from '../actions/transactions'
 import { FormError, Page } from '../components/Page'
 import { RecordRow, SignedAmount } from '../components/RecordRow'
 import { db } from '../db/db'
-import type { Transaction, TransactionType } from '../db/types'
+import type { Transaction } from '../db/types'
 import { todayInMalaysia } from '../domain/date'
 import { debtsOf, repaysOf } from '../domain/debts'
 import { refundsOf, sumSen } from '../domain/ledger'
@@ -15,12 +15,8 @@ import { PhotoThumb } from '../ui/photos'
 import { useGoBack } from '../ui/navigation'
 import { dayLabel } from '../ui/text'
 import { useAction, useToast } from '../ui/Toast'
-import { t, type TextKey } from '../i18n/t'
-
-const TITLES: Partial<Record<TransactionType, TextKey>> = {
-  expense: '支出', income: '收入', transfer: '转账', refund: '退款', adjustment: '余额调整',
-  lend: '朋友欠我', borrow: '我欠朋友', repay: '还款',
-}
+import { t } from '../i18n/t'
+import { typeName } from '../i18n/typeNames'
 
 /** 换到另一笔记录时重新开始，不留下上一笔的「确认删除」和错误提示。 */
 export function RecordPage() {
@@ -58,7 +54,7 @@ function RecordDetails({ id }: { id: string | undefined }) {
   }
 
   return (
-    <Page title={t(TITLES[tx.type] ?? '记录')} back="/records">
+    <Page title={typeName(tx.type)} back="/records">
       <div className="record-head">
         <span className="emoji" aria-hidden="true">{describe(tx, ledger).icon}</span>
         <SignedAmount tx={tx} />

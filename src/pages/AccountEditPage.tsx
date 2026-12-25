@@ -10,7 +10,7 @@ import { db } from '../db/db'
 import { CURRENCIES } from '../domain/currency'
 import { todayInMalaysia } from '../domain/date'
 import { HOME_ACCOUNTS } from '../domain/ledger'
-import { formatSen, parseBalance } from '../domain/money'
+import { parseBalance, plainAmount } from '../domain/money'
 import { useLedger } from '../ui/LedgerContext'
 import { useGoBack } from '../ui/navigation'
 import { moneyError } from '../ui/text'
@@ -31,7 +31,7 @@ function AccountForm({ id }: { id: string | undefined }) {
   const account = id ? accountById.get(id) : undefined
   const [newId] = useState(() => crypto.randomUUID())
   const [name, setName] = useState(account?.name ?? '')
-  const [balance, setBalance] = useState(account ? formatSen(account.openingBalanceSen).replaceAll(',', '') : '')
+  const [balance, setBalance] = useState(account ? plainAmount(account.openingBalanceSen) : '')
   const [currency, setCurrency] = useState(account?.currency ?? mainCurrency)
   const [openingDate, setOpeningDate] = useState(account?.openingDate ?? todayInMalaysia())
   const [include, setInclude] = useState(account?.includeInDisposable ?? true)

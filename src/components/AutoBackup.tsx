@@ -13,7 +13,11 @@ const AFTER_FAILURE_MS = 5 * 60_000
 function upload() {
   if (!navigator.onLine) return
   void navigator.locks.request(`${db.name}-drive`, { ifAvailable: true }, async (lock) => {
-    if (lock) await backUpToDrive(db, channel)
+    if (!lock) return
+    // 在背景时画面不会更新，所以要看账本里最新的状态，已经传好就不再传。
+    const [link, settings] = await Promise.all([db.drive.get('drive'), db.settings.get('main')])
+    if (!link || !settings || (!needsUpload(link, settings) && await countPhotosToUpload(db, link) === 0)) return
+    await backUpToDrive(db, channel)
   }).catch(console.error)
 }
 

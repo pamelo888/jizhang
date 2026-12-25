@@ -120,3 +120,44 @@ test('存得太慢时会说出来，存好后照常完成', async ({ page }) => 
   await expect(page.getByRole('alert').filter({ hasText: '还没存好' })).toBeVisible({ timeout: 10_000 })
   await expect(total(page)).toContainText('RM200.00', { timeout: 10_000 })
 })
+
+test('一直存不进去时说明没有存，内容还在，放开后能再存', async ({ page }) => {
+  await setUp(page)
+  await open(page, 'new')
+  await amount(page).fill('10')
+  await page.getByRole('button', { name: '吃', exact: true }).click()
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    const request = indexedDB.open('jizhang-ledger-test')
+    request.onsuccess = () => {
+      const store = request.result.transaction('transactions', 'readwrite').objectStore('transactions')
+      const hold = () => { if (!(window as { release?: boolean }).release) store.count().onsuccess = hold; else request.result.close() }
+      hold()
+      resolve()
+    }
+  }))
+  await save(page)
+  await expect(page.getByRole('alert').filter({ hasText: '没有存进去（停在「等待账本」）' })).toBeVisible({ timeout: 20_000 })
+  await expect(amount(page)).toHaveValue('10')
+  await page.evaluate(() => { (window as { release?: boolean }).release = true })
+  await save(page)
+  await expect(total(page)).toContainText('RM200.00')
+})
+
+test('在背景的页面不读账本，回来时才更新', async ({ page, context }) => {
+  await setUp(page)
+  const setVisibility = (state: string) => page.evaluate((value) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, state)
+  await setVisibility('hidden')
+  const other = await context.newPage()
+  await other.goto(`${TEST}#/new`)
+  await amount(other).fill('10')
+  await other.getByRole('button', { name: '吃', exact: true }).click()
+  await save(other)
+  await expect(total(other)).toContainText('RM200.00')
+  await page.waitForTimeout(500)
+  await expect(total(page)).toContainText('RM210.00')
+  await setVisibility('visible')
+  await expect(total(page)).toContainText('RM200.00')
+})

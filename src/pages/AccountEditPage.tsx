@@ -9,6 +9,7 @@ import { Switch } from '../components/Switch'
 import { db } from '../db/db'
 import { CURRENCIES } from '../domain/currency'
 import { todayInMalaysia } from '../domain/date'
+import { HOME_ACCOUNTS } from '../domain/ledger'
 import { formatSen, parseBalance } from '../domain/money'
 import { useLedger } from '../ui/LedgerContext'
 import { useGoBack } from '../ui/navigation'
@@ -25,7 +26,7 @@ export function AccountEditPage() {
 }
 
 function AccountForm({ id }: { id: string | undefined }) {
-  const { accounts, accountById, allTransactions, balances, mainCurrency, money } = useLedger()
+  const { accounts, activeAccounts, accountById, allTransactions, balances, mainCurrency, money } = useLedger()
   const account = id ? accountById.get(id) : undefined
   const [newId] = useState(() => crypto.randomUUID())
   const [name, setName] = useState(account?.name ?? '')
@@ -48,7 +49,11 @@ function AccountForm({ id }: { id: string | undefined }) {
       const input = { name, openingBalanceSen: parsed.sen, openingDate, includeInDisposable: include, color, currency }
       await (account ? updateAccount(db, account.id, input) : createAccount(db, newId, input))
     })
-    if (saved) goBack()
+    if (!saved) return
+    if (!account && activeAccounts.length >= HOME_ACCOUNTS) {
+      toast({ text: `已添加「${name.trim()}」，首页只显示前 ${HOME_ACCOUNTS} 个，可以在「账户」里调整顺序` })
+    }
+    goBack()
   }
 
   const archive = async () => {

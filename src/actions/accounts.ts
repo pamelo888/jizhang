@@ -147,3 +147,17 @@ export function deleteAccount(db: LedgerDB, id: string, now = Date.now()): Promi
     await db.accounts.delete(id)
   })
 }
+
+/** 和相邻的使用中账户对调位置，跳过已归档的。按账本里最新的顺序算，所以连按几下也不会乱。 */
+export function moveAccount(db: LedgerDB, id: string, direction: 'up' | 'down', now = Date.now()): Promise<void> {
+  return ledgerWrite(db, now, async () => {
+    const order = await db.accounts.orderBy('sortOrder').toArray()
+    const from = order.findIndex((a) => a.id === id)
+    const step = direction === 'up' ? -1 : 1
+    let to = from + step
+    while (order[to] && order[to].archivedAt !== null) to += step
+    if (from === -1 || !order[to]) return
+    ;[order[from], order[to]] = [order[to]!, order[from]!]
+    for (const [sortOrder, account] of order.entries()) await db.accounts.update(account.id, { sortOrder })
+  })
+}

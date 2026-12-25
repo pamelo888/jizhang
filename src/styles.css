@@ -141,6 +141,13 @@ main { max-width: 720px; margin: 0 auto; padding: 12px var(--gutter) 32px; }
 .row + .row { border-top: 1px solid var(--line); }
 .row > svg { flex: none; width: 18px; color: var(--muted); }
 .row-text { flex: 1; overflow-wrap: anywhere; }
+/* 调整账户顺序 */
+.accounts-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.accounts-tools button { flex: none; }
+.order-row { padding-right: 8px; }
+.order-row .icon-button { color: var(--accent); }
+.order-row .icon-button:disabled { opacity: 0.25; }
+.home-limit { padding: 6px 16px; border-top: 1px solid var(--line); background: var(--accent-soft); color: var(--muted); font-size: 13px; text-align: center; }
 .emoji { flex: none; font-size: 24px; line-height: 1; }
 .money { flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }
 .money.plus { color: var(--plus); }

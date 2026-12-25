@@ -65,6 +65,9 @@ export function formatSen(sen: number): string {
   return `${sen < 0 ? '-' : ''}${ringgit}.${digits.slice(-2)}`
 }
 
+/** 1250000 → `12500.00`，放进输入框和 CSV，没有逗号。 */
+export const plainAmount = (sen: number) => formatSen(sen).replaceAll(',', '')
+
 /** 不带符号的金额。台币平常没有小数，所以整数时不显示 `.00`。 */
 export function formatAmount(sen: number, currency: Currency): string {
   const text = formatSen(sen)

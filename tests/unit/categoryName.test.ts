@@ -47,6 +47,15 @@ it('英文画面里不能再加一个 Food', async () => {
   await createCategory(db, 'mine', 'income', { name: 'Food', icon: '☕' })
 })
 
+it('中文名字被自己加的分类用了，改回英文名时说明和哪个重复', async () => {
+  showLanguage('en')
+  await updateCategory(db, 'expense-eat', { name: 'Meals', icon: '🍜' })
+  await createCategory(db, 'mine', 'expense', { name: '吃', icon: '☕' })
+  await expect(updateCategory(db, 'expense-eat', { name: 'Food', icon: '🍜' }))
+    .rejects.toThrow('There is already a category called “吃”')
+  expect(await stored('expense-eat')).toBe('Meals')
+})
+
 it('英文画面导出的备份，中文画面照样能恢复，内容一样', async () => {
   await updateCategory(db, 'expense-play', { name: '玩乐', icon: '🎡' })
   await db.accounts.add({

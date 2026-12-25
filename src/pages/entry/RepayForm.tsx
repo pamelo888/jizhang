@@ -5,12 +5,12 @@ import { db } from '../../db/db'
 import type { Transaction } from '../../db/types'
 import { CURRENCIES } from '../../domain/currency'
 import { repaysOf, sumSettled } from '../../domain/debts'
-import { parseAmount } from '../../domain/money'
+import { parseAmount, plainAmount } from '../../domain/money'
 import { useLedger } from '../../ui/LedgerContext'
 import { dayInText, moneyError } from '../../ui/text'
 import { AmountForm } from './AmountForm'
 import {
-  AccountChips, balanceNotices, balancesAfter, CounterField, DateNote, defaultAccountIn, Notices, plainAmount, selectableAccounts,
+  AccountChips, balanceNotices, balancesAfter, CounterField, DateNote, defaultAccountIn, Notices, selectableAccounts,
   type DraftState,
 } from './fields'
 import { useSave } from './useSave'

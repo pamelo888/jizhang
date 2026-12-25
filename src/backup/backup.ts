@@ -3,13 +3,12 @@ import type { Channel } from '../channel'
 import type { LedgerDB } from '../db/db'
 import type { Settings } from '../db/types'
 import { splitCycles } from '../domain/budget'
-import { todayInMalaysia } from '../domain/date'
+import { DAY_MS, todayInMalaysia } from '../domain/date'
 import { checkLedgerData, type LedgerData } from './schema'
 import { t } from '../i18n/t'
 
 /** 备份文件的格式版本。数据结构有变时加 1，并在 upgrade 里把旧格式转成新的。 */
 export const BACKUP_FORMAT = 4
-const DAY_MS = 24 * 60 * 60 * 1000
 
 export interface Backup {
   channel: Channel

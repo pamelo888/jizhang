@@ -6,7 +6,7 @@ import { RecordList } from '../components/RecordList'
 import { db } from '../db/db'
 import { addDays, baseAt, budgetHistory, budgetLevel, currentBudgets, scopeOf, SCOPES, type BudgetPeriod, type Scope } from '../domain/budget'
 import { CURRENCIES } from '../domain/currency'
-import { todayInMalaysia } from '../domain/date'
+import { daysBetween, todayInMalaysia } from '../domain/date'
 import { Peek } from '../themes/art'
 import { cycleLabel, mainBudgets, periodLabel, scopeName } from '../ui/budget'
 import { useLedger } from '../ui/LedgerContext'
@@ -48,7 +48,7 @@ function ScopeCard({ scope }: { scope: Scope }) {
     )
   }
   const cycle = budgetCycles.find((c) => c.id === budget.cycleId)!
-  const daysLeft = Math.round((Date.parse(budget.end) - Date.parse(today)) / 86_400_000) + 1
+  const daysLeft = daysBetween(today, budget.end) + 1
   const nextBase = pending && baseAt(budgets, scope, pending.effectiveFrom)
   return (
     <li className="panel perch" aria-label={t('{name}的预算', { name })}>

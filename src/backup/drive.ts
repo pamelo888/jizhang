@@ -2,12 +2,10 @@ import { rule, RuleError } from '../actions/core'
 import type { Channel } from '../channel'
 import { newLedgerId, type LedgerDB } from '../db/db'
 import type { DriveLink, Settings } from '../db/types'
-import { todayInMalaysia } from '../domain/date'
+import { DAY_MS, todayInMalaysia } from '../domain/date'
 import { photoFileName } from '../photos/photos'
 import { createBackup } from './backup'
 import { t, translateKnown } from '../i18n/t'
-
-const DAY_MS = 24 * 60 * 60 * 1000
 
 /** 备份脚本在 Drive 里取的名字，和界面语言无关。改了会对不上脚本的回复。 */
 export const DRIVE_FOLDERS: Record<Channel, string> = { production: '记账备份', test: '记账测试备份' }

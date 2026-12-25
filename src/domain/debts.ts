@@ -1,5 +1,6 @@
 import type { Transaction } from '../db/types'
 import type { Currency } from './currency'
+import { daysBetween } from './date'
 
 /** 欠款：朋友欠我、我欠朋友，以及朋友帮我付的支出（也是我欠朋友）。SPEC 4.15。 */
 export const isDebt = (t: Pick<Transaction, 'type' | 'personId'>) =>
@@ -17,8 +18,6 @@ export interface Debt {
   /** 过了几天，按记账日期计算。 */
   days: number
 }
-
-const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
 
 /** 一笔还款抵掉多少欠款，用欠款的货币计算。 */
 export const settledSen = (repay: Pick<Transaction, 'amountSen' | 'counterSen'>) => repay.counterSen ?? repay.amountSen

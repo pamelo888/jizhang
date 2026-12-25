@@ -105,6 +105,15 @@ describe('备份、导出和找回', () => {
     expect([await db.photos.count(), await db.photoFiles.count()]).toEqual([0, 0])
   })
 
+  it('没有变化的照片，打开 App 时不会重写', async () => {
+    await createEntry(db, 'a', withPhotos(photo('a')), NOW)
+    const written = vi.fn()
+    db.photos.hook('updating', written)
+    db.photos.hook('creating', written)
+    await sweepUnusedPhotos(db, NOW)
+    expect(written).not.toHaveBeenCalled()
+  })
+
   it('换手机：先恢复账本，再从压缩包找回照片，内容完全一致', async () => {
     const photos = [photo('a'), photo('b'), photo('c')]
     await createEntry(db, 'a', withPhotos(...photos), NOW)

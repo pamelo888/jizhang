@@ -3,7 +3,7 @@ import type { Account, Transaction } from '../../db/types'
 import { CURRENCIES, type Currency } from '../../domain/currency'
 import { isValidDate, todayInMalaysia } from '../../domain/date'
 import { accountBalances, lastAdjustmentDate } from '../../domain/ledger'
-import { formatSen } from '../../domain/money'
+import { plainAmount } from '../../domain/money'
 import { AccountMark } from '../../themes/art'
 import { useLedger, type Ledger } from '../../ui/LedgerContext'
 import { dayInText } from '../../ui/text'
@@ -33,8 +33,6 @@ export function useDraft(editing?: Transaction, amountSen?: number) {
 }
 
 export type DraftState = ReturnType<typeof useDraft>
-
-export const plainAmount = (sen: number) => formatSen(sen).replaceAll(',', '')
 
 export function AccountChips({ legend, accounts, value, onChange, extra }: {
   legend: string

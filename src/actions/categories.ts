@@ -9,11 +9,15 @@ export interface CategoryInput {
   icon: string
 }
 
-async function checkNameFree(db: LedgerDB, kind: CategoryKind, name: string, ownId?: string) {
+/** 返回要存进账本的名字。 */
+async function checkNameFree(db: LedgerDB, kind: CategoryKind, name: string, ownId = '') {
+  const stored = nameToStore(ownId, name)
   // 也要和画面上显示的名字比，否则英文画面里会出现两个 Food。
   const same = await db.categories
-    .filter((c) => c.kind === kind && c.id !== ownId && (c.name === name || categoryName(c) === name)).first()
-  rule(!same, same?.archivedAt ? t('「{name}」已停用，恢复它就能用', { name }) : t('已经有叫「{name}」的分类', { name }))
+    .filter((c) => c.kind === kind && c.id !== ownId && (c.name === name || c.name === stored || categoryName(c) === name)).first()
+  // 说出画面上看得到的那个名字，它可能和刚输入的不同。
+  rule(!same, same ? t(same.archivedAt ? '「{name}」已停用，恢复它就能用' : '已经有叫「{name}」的分类', { name: categoryName(same) }) : '')
+  return stored
 }
 
 export function createCategory(
@@ -36,8 +40,8 @@ export function updateCategory(db: LedgerDB, id: string, input: CategoryInput, n
     const category = await db.categories.get(id)
     rule(category, t('这个分类已经不存在'))
     const name = cleanName(input.name, t('分类@word'))
-    await checkNameFree(db, category.kind, name, id)
-    await db.categories.update(id, { name: nameToStore(id, name), icon: input.icon, updatedAt: now })
+    const stored = await checkNameFree(db, category.kind, name, id)
+    await db.categories.update(id, { name: stored, icon: input.icon, updatedAt: now })
   })
 }
 

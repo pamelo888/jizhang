@@ -9,11 +9,7 @@ import { addMonths, EMPTY_FILTERS, filterTransactions, monthRange, type Filters 
 import { Peek } from '../themes/art'
 import { useLedger } from '../ui/LedgerContext'
 import { rich, t } from '../i18n/t'
-
-const TYPES = [
-  ['expense', '支出'], ['income', '收入'], ['transfer', '转账'], ['refund', '退款'], ['lend', '朋友欠我'],
-  ['borrow', '我欠朋友'], ['repay', '还款'], ['adjustment', '余额调整'],
-] as const
+import { TYPE_NAMES } from '../i18n/typeNames'
 
 const KEYS = Object.keys(EMPTY_FILTERS) as (keyof Filters)[]
 
@@ -127,7 +123,7 @@ function FilterPanel({ filters, change }: { filters: Filters; change: (changes: 
           </>
         ))}
         {select(t('账户@one'), 'account', named(accounts))}
-        {select(t('类型'), 'type', TYPES.map(([value, label]) => <option key={value} value={value}>{t(label)}</option>))}
+        {select(t('类型'), 'type', Object.entries(TYPE_NAMES).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>))}
         {currencies.length > 1 && select(t('货币'), 'currency', currencies.map((c) => <option key={c} value={c}>{CURRENCIES[c].label}</option>))}
         {people.length > 0 && select(t('朋友@one'), 'person', named(people))}
         {trips.length > 0 && select(t('出行'), 'trip', named(trips))}

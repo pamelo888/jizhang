@@ -1,5 +1,6 @@
 /** 记账日期是 `YYYY-MM-DD` 文本，固定按马来西亚时间（UTC+8，没有夏令时）。 */
 
+export const DAY_MS = 24 * 60 * 60 * 1000
 const MALAYSIA_OFFSET_MS = 8 * 60 * 60 * 1000
 
 export function todayInMalaysia(now: number = Date.now()): string {
@@ -18,6 +19,8 @@ export function checkRecordDate(date: string, now: number = Date.now()): 'ok' | 
   if (!isValidDate(date)) return 'invalid'
   return date > todayInMalaysia(now) ? 'future' : 'ok'
 }
+
+export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS)
 
 export function monthOf(date: string): string {
   return date.slice(0, 7)

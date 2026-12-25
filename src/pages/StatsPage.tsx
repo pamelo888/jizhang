@@ -11,6 +11,7 @@ import { addMonths, categoryTotals, monthRange, tripRecords } from '../domain/st
 import { Peek } from '../themes/art'
 import { useLedger } from '../ui/LedgerContext'
 import { monthLabel } from '../ui/text'
+import { t } from '../i18n/t'
 
 const TREND_MONTHS = 6
 const SHOWN_TRIPS = 3
@@ -65,15 +66,15 @@ export function StatsPage() {
   const linkTo = (category: string) => `/records?${new URLSearchParams({ category, ...range, ...(choices.length > 1 && { currency }) })}`
 
   return (
-    <Page title="统计">
+    <Page title={t('统计')}>
       <div className="month-switch">
-        <button type="button" className="icon-button" aria-label="上个月" onClick={() => show(addMonths(month, -1))}><Icon name="back" /></button>
+        <button type="button" className="icon-button" aria-label={t('上个月')} onClick={() => show(addMonths(month, -1))}><Icon name="back" /></button>
         <h2 aria-live="polite">{monthLabel(month)}</h2>
-        <button type="button" className="icon-button" aria-label="下个月" disabled={month === thisMonth}
+        <button type="button" className="icon-button" aria-label={t('下个月')} disabled={month === thisMonth}
           onClick={() => show(addMonths(month, 1))}><Icon name="chevron" /></button>
       </div>
       {choices.length > 1 && (
-        <div className="chips stats-currency" role="group" aria-label="货币">
+        <div className="chips stats-currency" role="group" aria-label={t('货币')}>
           {choices.map((c) => (
             <button key={c} type="button" aria-pressed={c === currency} onClick={() => go(month, c)}>{CURRENCIES[c].label}</button>
           ))}
@@ -82,33 +83,33 @@ export function StatsPage() {
       <div className="perch">
         <Peek mood={balanceSen < 0 ? 'worry' : 'happy'} />
         <dl className="month month-3">
-          <div><dt>收入</dt><dd>{rm(incomeSen)}</dd></div>
-          <div><dt>{expenseSen < 0 ? '净退款' : '支出'}</dt><dd>{rm(Math.abs(expenseSen))}</dd></div>
-          <div><dt>{balanceSen < 0 ? '多花了' : '结余'}</dt><dd>{rm(Math.abs(balanceSen))}</dd></div>
+          <div><dt>{t('收入')}</dt><dd>{rm(incomeSen)}</dd></div>
+          <div><dt>{expenseSen < 0 ? t('净退款') : t('支出@total')}</dt><dd>{rm(Math.abs(expenseSen))}</dd></div>
+          <div><dt>{balanceSen < 0 ? t('多花了') : t('结余')}</dt><dd>{rm(Math.abs(balanceSen))}</dd></div>
         </dl>
       </div>
 
-      <section aria-label="支出分类">
-        <div className="section-title"><h2>钱花在哪</h2></div>
-        {expenses.length === 0 ? <p className="muted">这个月还没有支出。</p> : <CategoryBars totals={expenses} currency={currency} linkTo={linkTo} />}
+      <section aria-label={t('支出分类')}>
+        <div className="section-title"><h2>{t('钱花在哪')}</h2></div>
+        {expenses.length === 0 ? <p className="muted">{t('这个月还没有支出。')}</p> : <CategoryBars totals={expenses} currency={currency} linkTo={linkTo} />}
       </section>
       {incomes.length > 0 && (
-        <section aria-label="收入分类">
-          <div className="section-title"><h2>收入来源</h2></div>
+        <section aria-label={t('收入分类')}>
+          <div className="section-title"><h2>{t('收入来源')}</h2></div>
           <CategoryBars totals={incomes} currency={currency} linkTo={linkTo} />
         </section>
       )}
 
-      <section aria-label="每月变化">
-        <div className="section-title"><h2>每月变化</h2></div>
+      <section aria-label={t('每月变化')}>
+        <div className="section-title"><h2>{t('每月变化')}</h2></div>
         <TrendChart months={trend} currency={currency} selected={month} onSelect={show} />
       </section>
 
       {trips.length > 0 && (
-        <section aria-label="出行花费">
+        <section aria-label={t('出行花费')}>
           <div className="section-title">
-            <h2>出行花费</h2>
-            {trips.length > SHOWN_TRIPS && <Link to="/trips">查看全部</Link>}
+            <h2>{t('出行花费')}</h2>
+            {trips.length > SHOWN_TRIPS && <Link to="/trips">{t('查看全部')}</Link>}
           </div>
           <div className="panel">
             {trips.slice(0, SHOWN_TRIPS).map(({ id, totals }) => (
@@ -117,10 +118,10 @@ export function StatsPage() {
               </Link>
             ))}
           </div>
-          <p className="muted stats-tip">整趟的花费，不分月份。</p>
+          <p className="muted stats-tip">{t('整趟的花费，不分月份。')}</p>
         </section>
       )}
-      <p className="muted stats-tip">退款会减少支出。转账、余额调整、欠款和还款不算收支。</p>
+      <p className="muted stats-tip">{t('退款会减少支出。转账、余额调整、欠款和还款不算收支。')}</p>
     </Page>
   )
 }

@@ -12,13 +12,14 @@ import type { Transaction } from '../../db/types'
 import { formatMoney, parseAmount } from '../../domain/money'
 import { mainBudgets, periodLabel, scopeName } from '../../ui/budget'
 import { useLedger } from '../../ui/LedgerContext'
-import { MONEY_ERRORS } from '../../ui/text'
+import { moneyError } from '../../ui/text'
 import { AmountForm } from './AmountForm'
 import {
   AccountChips, balanceNotices, balancesAfter, DateNote, defaultAccountId, Notices, selectableAccounts, type DraftState,
 } from './fields'
 import { PersonField } from './PersonField'
 import { useSave } from './useSave'
+import { t } from '../../i18n/t'
 
 interface Share { key: string; name: string; amountText: string }
 const newShare = (): Share => ({ key: crypto.randomUUID(), name: '', amountText: '' })
@@ -68,15 +69,16 @@ export function IncomeExpenseForm({ type, heading, state, editing }: {
       return period && baseAt(budgets, scope, period.start) !== null ? period : null
     }
     if (!periodOf('eat') && !periodOf('play')) return null
-    if (currency !== mainCurrency) return `预算只算${CURRENCIES[mainCurrency].name}，这笔${CURRENCIES[currency].name}不占预算。`
+    if (currency !== mainCurrency) return t('预算只算{main}，这笔{currency}不占预算。', { main: CURRENCIES[mainCurrency].name, currency: CURRENCIES[currency].name })
     const scope = isOuting ? 'play' : categoryById.get(categoryId)?.systemKey === 'eat' ? 'eat' : null
     const period = scope && periodOf(scope)
-    if (!period) return '这笔不占预算。'
+    if (!period) return t('这笔不占预算。')
     const name = scopeName(ledger, scope)
     const today = todayInMalaysia()
-    if (today < period.start || today > period.end) return `算进「${name}」${periodLabel(period)}那一期的预算。`
+    if (today < period.start || today > period.end) return t('算进「{name}」{period}那一期的预算。', { name, period: periodLabel(period) })
     const left = currentBudgets(ledger, today)[scope]?.leftSen ?? 0
-    return `算进「${name}」的预算，记这笔之前${left > 0 ? `还剩 ${mainMoney(left)}` : '已经用完'}。`
+    return left > 0 ? t('算进「{name}」的预算，记这笔之前还剩 {amount}。', { name, amount: mainMoney(left) })
+      : t('算进「{name}」的预算，记这笔之前已经用完。', { name })
   }
 
   const chooseCategory = (next: string) => {
@@ -100,7 +102,7 @@ export function IncomeExpenseForm({ type, heading, state, editing }: {
   }
 
   const submit = () => save(accountIds, async (amountSen) => {
-    if (byFriend) rule(payerName.trim() !== '', '请填写是哪位朋友帮你付的')
+    if (byFriend) rule(payerName.trim() !== '', t('请填写是哪位朋友帮你付的'))
     const input: EntryInput = {
       type, amountSen, date: draft.date, accountId, categoryId, isOuting, tripName: isOuting ? tripName : '', note: draft.note,
       photoIds: photos.ids, newPhotos: photos.added,
@@ -109,23 +111,24 @@ export function IncomeExpenseForm({ type, heading, state, editing }: {
     if (splitting) {
       const people = shares.map((share, index) => {
         const parsed = parsedShares[index]!
-        rule(parsed.ok, parsed.ok ? '' : `${share.name.trim() || '朋友'}的份：${MONEY_ERRORS[parsed.error]}`)
+        rule(parsed.ok, parsed.ok ? '' : t('{name}的份：{problem}', { name: share.name.trim() || t('朋友@one'), problem: moneyError(parsed.error) }))
         return { personName: share.name, amountSen: parsed.sen }
       })
       return createSplitEntry(db, draft.id, input, people)
     }
     return (editing ? updateEntry : createEntry)(db, draft.id, input)
   }, (amountSen) => {
-    if (byFriend) return `已保存，这笔是${payerName.trim()}帮你付的`
+    if (byFriend) return t('已保存，这笔是{person}帮你付的', { person: payerName.trim() })
     const balance = balancesAfter(ledger, draft.id, draft.date, pending(amountSen)).get(accountId)!
-    return `已保存，${accountById.get(accountId)!.name}余额 ${money(balance, currency)}${splitting ? `，朋友欠你 ${money(theirsSen, currency)}` : ''}`
+    return t('已保存，{account}余额 {amount}', { account: accountById.get(accountId)!.name, amount: money(balance, currency) })
+      + (splitting ? t('，朋友欠你 {amount}', { amount: money(theirsSen, currency) }) : '')
   })
 
   return (
     <AmountForm heading={heading} currency={currency} amountText={draft.amountText} busy={busy || preparing} error={error} onSubmit={submit}
       onAmount={(amountText) => { change({ amountText }); setError(null) }}>
       <fieldset>
-        <legend>分类</legend>
+        <legend>{t('分类@one')}</legend>
         <div className="category-grid">
           {shownCategories.map((c) => (
             <button key={c.id} type="button" aria-pressed={c.id === categoryId} onClick={() => chooseCategory(c.id)}>
@@ -135,44 +138,44 @@ export function IncomeExpenseForm({ type, heading, state, editing }: {
         </div>
       </fieldset>
 
-      <AccountChips legend="账户" accounts={selectableAccounts(ledger, editing?.accountId)} value={byFriend ? '' : accountId}
+      <AccountChips legend={t('账户@one')} accounts={selectableAccounts(ledger, editing?.accountId)} value={byFriend ? '' : accountId}
         onChange={(id) => { setAccountId(id); setByFriend(false); setError(null) }}
         extra={type === 'expense' && (
-          <button type="button" aria-pressed={byFriend} onClick={() => { setFriendCurrency(currency); setByFriend(true); setError(null) }}>朋友帮我付</button>
+          <button type="button" aria-pressed={byFriend} onClick={() => { setFriendCurrency(currency); setByFriend(true); setError(null) }}>{t('朋友帮我付')}</button>
         )} />
       {byFriend && (
         <>
-          <PersonField label="谁帮我付" value={payerName} onChange={(name) => { setPayerName(name); setError(null) }} />
-          <CurrencyChips legend="朋友付的是哪种钱" value={friendCurrency} onChange={(next) => { setFriendCurrency(next); setError(null) }} />
-          <p className="muted">只填你自己的份。这笔算你的支出，账户余额不变，并记下你欠朋友多少。</p>
+          <PersonField label={t('谁帮我付')} value={payerName} onChange={(name) => { setPayerName(name); setError(null) }} />
+          <CurrencyChips legend={t('朋友付的是哪种钱')} value={friendCurrency} onChange={(next) => { setFriendCurrency(next); setError(null) }} />
+          <p className="muted">{t('只填你自己的份。这笔算你的支出，账户余额不变，并记下你欠朋友多少。')}</p>
         </>
       )}
       <Notices items={notices} />
 
       {type === 'expense' && !editing && !byFriend && (
         <>
-          <Switch label="有朋友的份" checked={splitting} onChange={(on) => { setShares(on ? [newShare()] : []); setError(null) }}
-            hint={splitting ? '上面填整张账单的金额' : undefined} />
+          <Switch label={t('有朋友的份')} checked={splitting} onChange={(on) => { setShares(on ? [newShare()] : []); setError(null) }}
+            hint={splitting ? t('上面填整张账单的金额') : undefined} />
           {shares.map((share, index) => (
             <div key={share.key} className="share">
-              <PersonField label={`第 ${index + 1} 位朋友`} value={share.name} onChange={(name) => changeShare(share.key, { name })} />
+              <PersonField label={t('第 {number} 位朋友', { number: index + 1 })} value={share.name} onChange={(name) => changeShare(share.key, { name })} />
               <div className="share-amount">
-                <label className="field">朋友的份（{CURRENCIES[currency].symbol}）
+                <label className="field">{t('朋友的份（{symbol}）', { symbol: CURRENCIES[currency].symbol })}
                   <input inputMode="decimal" autoComplete="off" placeholder="0.00" value={share.amountText}
                     onChange={(event) => changeShare(share.key, { amountText: event.target.value })} />
                 </label>
                 {shares.length > 1 && (
-                  <button type="button" onClick={() => setShares(shares.filter((s) => s.key !== share.key))}>移除</button>
+                  <button type="button" onClick={() => setShares(shares.filter((s) => s.key !== share.key))}>{t('移除')}</button>
                 )}
               </div>
             </div>
           ))}
           {splitting && (
             <>
-              <button type="button" onClick={() => setShares([...shares, newShare()])}>再加一位朋友</button>
+              <button type="button" onClick={() => setShares([...shares, newShare()])}>{t('再加一位朋友')}</button>
               {amount.ok && theirsSen > 0 && theirsSen < amount.sen && (
                 <p className="hint-box" role="note">
-                  你的份 {formatMoney(amount.sen - theirsSen, currency)} 算支出，朋友欠你 {formatMoney(theirsSen, currency)}，{accountById.get(accountId)!.name}一共少 {formatMoney(amount.sen, currency)}。
+                  {t('你的份 {mine} 算支出，朋友欠你 {theirs}，{account}一共少 {total}。', { mine: formatMoney(amount.sen - theirsSen, currency), theirs: formatMoney(theirsSen, currency), account: accountById.get(accountId)!.name, total: formatMoney(amount.sen, currency) })}
                 </p>
               )}
             </>
@@ -182,14 +185,14 @@ export function IncomeExpenseForm({ type, heading, state, editing }: {
 
       {type === 'expense' && (
         <>
-          <Switch label="出去玩" checked={isOuting} disabled={isPlay} onChange={setOuting}
-            hint={isPlay ? '「玩」分类会自动打开' : isOuting && currency === mainCurrency ? '算进玩的预算' : undefined} />
+          <Switch label={t('出去玩')} checked={isOuting} disabled={isPlay} onChange={setOuting}
+            hint={isPlay ? t('「{name}」分类会自动打开', { name: scopeName(ledger, 'play') }) : isOuting && currency === mainCurrency ? t('算进{name}的预算', { name: scopeName(ledger, 'play') }) : undefined} />
           {isOuting && (
             <div className="trip">
-              <input aria-label="出行名称" placeholder="出行名称（选填），例如 槟城旅行" maxLength={20}
+              <input aria-label={t('出行名称')} placeholder={t('出行名称（选填），例如 槟城旅行')} maxLength={20}
                 value={tripName} onChange={(event) => setTripName(event.target.value)} />
               {recentTrips.length > 0 && (
-                <div className="chips" aria-label="最近的出行">
+                <div className="chips" aria-label={t('最近的出行')}>
                   {recentTrips.map((name) => (
                     <button key={name} type="button" aria-pressed={name === tripName}
                       onClick={() => setTripName(name === tripName ? '' : name)}>{name}</button>

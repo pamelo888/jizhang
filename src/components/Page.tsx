@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useGoBack } from '../ui/navigation'
 import { Icon } from './Icon'
+import { t } from '../i18n/t'
 
 export function Page({ title, back, action, children }: {
   title: string
@@ -14,7 +15,7 @@ export function Page({ title, back, action, children }: {
     <>
       <header className="page-header">
         {back !== undefined && (
-          <button type="button" className="icon-button back" onClick={goBack} aria-label="返回"><Icon name="back" /></button>
+          <button type="button" className="icon-button back" onClick={goBack} aria-label={t('返回')}><Icon name="back" /></button>
         )}
         <h1>{title}</h1>
         {action}

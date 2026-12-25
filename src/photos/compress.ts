@@ -1,5 +1,6 @@
 import { RuleError } from '../actions/core'
 import type { NewPhoto } from './photos'
+import { t } from '../i18n/t'
 
 const LONG_SIDE = 1600
 const THUMB_SIDE = 240
@@ -45,7 +46,7 @@ export async function compressPhoto(file: File): Promise<NewPhoto> {
     image = await createImageBitmap(file, { imageOrientation: 'from-image' })
   } catch (error) {
     console.error(error)
-    throw new RuleError('这张照片打不开，请换一张')
+    throw new RuleError(t('这张照片打不开，请换一张'))
   }
   try {
     const scale = Math.min(1, LONG_SIDE / Math.max(image.width, image.height))

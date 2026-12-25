@@ -13,6 +13,7 @@ import paperHide from './images/paper/lie-hide.webp'
 import paperOpen from './images/paper/open.webp'
 import paperWorry from './images/paper/worry.webp'
 import cards from './images/wallet/cards.svg'
+import type { TextKey } from '../i18n/t'
 import oneCard from './images/wallet/one-card.svg'
 
 /** 面板上沿的小图：平常、记账时、预算快用完时。 */
@@ -21,8 +22,8 @@ export type Mood = 'happy' | 'open' | 'worry'
 export interface Theme {
   /** 会存在使用者的设备里，发布后不要改。 */
   id: string
-  name: string
-  hint: string
+  name: TextKey
+  hint: TextKey
   /** 手机状态栏的颜色。安卓的状态栏图标可能是白色，所以要用深色。 */
   barColor: string
   /** 首页总额旁边的图，和隐藏金额时的样子。 */

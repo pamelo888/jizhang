@@ -7,6 +7,7 @@ import { todayInMalaysia } from '../domain/date'
 import { sortCurrencies } from '../domain/currency'
 import { debtsOf, debtTotals, type Debt } from '../domain/debts'
 import { useLedger } from '../ui/LedgerContext'
+import { t } from '../i18n/t'
 
 export function DebtsPage() {
   const { transactions, mainCurrency, moneyList } = useLedger()
@@ -23,17 +24,17 @@ export function DebtsPage() {
   }
 
   return (
-    <Page title="欠款清单" back="/" action={
-      <Link className="icon-button" to="/new?type=debt" aria-label="记一笔欠款"><Icon name="plus" /></Link>
+    <Page title={t('欠款清单')} back="/" action={
+      <Link className="icon-button" to="/new?type=debt" aria-label={t('记一笔欠款')}><Icon name="plus" /></Link>
     }>
-      {open.length === 0 && <p className="empty">没有未结清的欠款。<br />帮朋友付了钱，或向朋友借了钱，点右上角的 ＋ 记下来。</p>}
-      <DebtSection title="朋友欠我" total={total(true)} debts={open.filter((d) => d.owedToMe)} />
-      <DebtSection title="我欠朋友" total={total(false)} debts={open.filter((d) => !d.owedToMe)} />
-      {open.length > 0 && <p className="muted debts-tip">点开一笔，就可以记还款。</p>}
+      {open.length === 0 && <p className="empty">{t('没有未结清的欠款。')}<br />{t('帮朋友付了钱，或向朋友借了钱，点右上角的 ＋ 记下来。')}</p>}
+      <DebtSection title={t('朋友欠我')} total={total(true)} debts={open.filter((d) => d.owedToMe)} />
+      <DebtSection title={t('我欠朋友')} total={total(false)} debts={open.filter((d) => !d.owedToMe)} />
+      {open.length > 0 && <p className="muted debts-tip">{t('点开一笔，就可以记还款。')}</p>}
       {settled.length > 0 && !showSettled && (
-        <button type="button" className="wide" onClick={() => setShowSettled(true)}>显示已结清的 {settled.length} 笔</button>
+        <button type="button" className="wide" onClick={() => setShowSettled(true)}>{t('显示已结清的 {count} 笔', { count: settled.length })}</button>
       )}
-      {showSettled && <DebtSection title="已结清" debts={settled} />}
+      {showSettled && <DebtSection title={t('已结清')} debts={settled} />}
     </Page>
   )
 }

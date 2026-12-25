@@ -4,6 +4,7 @@ import { compressPhoto } from '../photos/compress'
 import { MAX_PHOTOS, type NewPhoto } from '../photos/photos'
 import { PhotoThumb, Thumb } from '../ui/photos'
 import { FormError } from './Page'
+import { t } from '../i18n/t'
 
 /** 表单里的照片：已保存的只有编号，新加的还带着内容。 */
 export interface PhotoDraft {
@@ -24,7 +25,7 @@ export function PhotoPicker({ photos, onChange, onBusy }: {
     const files = [...(event.target.files ?? [])]
     event.target.value = ''
     if (files.length === 0) return
-    setError(files.length > left ? `每笔最多 ${MAX_PHOTOS} 张，只加了前 ${left} 张` : null)
+    setError(files.length > left ? t('每笔最多 {max} 张，只加了前 {left} 张', { max: MAX_PHOTOS, left }) : null)
     setBusy(true)
     onBusy(true)
     try {
@@ -34,7 +35,7 @@ export function PhotoPicker({ photos, onChange, onBusy }: {
       }
     } catch (cause) {
       if (!(cause instanceof RuleError)) console.error(cause)
-      setError(cause instanceof RuleError ? explainError(cause) : '照片没有加成功，请再试一次')
+      setError(cause instanceof RuleError ? explainError(cause) : t('照片没有加成功，请再试一次'))
     } finally {
       setBusy(false)
       onBusy(false)
@@ -48,25 +49,25 @@ export function PhotoPicker({ photos, onChange, onBusy }: {
 
   return (
     <fieldset>
-      <legend>照片（选填，最多 {MAX_PHOTOS} 张）</legend>
+      <legend>{t('照片（选填，最多 {max} 张）', { max: MAX_PHOTOS })}</legend>
       <div className="photo-picker">
         {photos.ids.map((id, index) => {
           const added = photos.added.find((p) => p.id === id)
-          const label = `第 ${index + 1} 张照片`
+          const label = t('第 {number} 张照片', { number: index + 1 })
           return (
             <div key={id} className="photo-item">
               {added ? <Thumb data={added.thumb} alt={label} /> : <PhotoThumb id={id} alt={label} />}
-              <button type="button" aria-label={`拿掉${label}`} onClick={() => remove(id)}>×</button>
+              <button type="button" aria-label={t('拿掉第 {number} 张照片', { number: index + 1 })} onClick={() => remove(id)}>×</button>
             </div>
           )
         })}
-        {left > 0 && (busy ? <span className="muted">正在压缩…</span> : (
+        {left > 0 && (busy ? <span className="muted">{t('正在压缩…')}</span> : (
           <>
             {/* 分成两个按钮：有些安卓手机的相册画面里没有拍照。 */}
-            <label className="button file-button">拍照
+            <label className="button file-button">{t('拍照')}
               <input type="file" accept="image/*" capture="environment" onChange={(event) => void add(event)} />
             </label>
-            <label className="button file-button">相册
+            <label className="button file-button">{t('相册')}
               <input type="file" accept="image/*" multiple onChange={(event) => void add(event)} />
             </label>
           </>

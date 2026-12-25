@@ -15,8 +15,9 @@ import { PhotoThumb } from '../ui/photos'
 import { useGoBack } from '../ui/navigation'
 import { dayLabel } from '../ui/text'
 import { useAction, useToast } from '../ui/Toast'
+import { t, type TextKey } from '../i18n/t'
 
-const TITLES: Partial<Record<TransactionType, string>> = {
+const TITLES: Partial<Record<TransactionType, TextKey>> = {
   expense: '支出', income: '收入', transfer: '转账', refund: '退款', adjustment: '余额调整',
   lend: '朋友欠我', borrow: '我欠朋友', repay: '还款',
 }
@@ -35,7 +36,7 @@ function RecordDetails({ id }: { id: string | undefined }) {
   const [confirming, setConfirming] = useState(false)
   const tx = ledger.transactions.find((t) => t.id === id)
 
-  if (!tx) return <Page title="记录" back="/records"><p className="empty">这笔记录已经不在了。</p></Page>
+  if (!tx) return <Page title={t('记录')} back="/records"><p className="empty">{t('这笔记录已经不在了。')}</p></Page>
   if (tx.parentTransferId) return <Navigate to={`/records/${tx.parentTransferId}`} replace />
 
   const refunds = refundsOf(ledger.transactions, tx.id)
@@ -51,13 +52,13 @@ function RecordDetails({ id }: { id: string | undefined }) {
       return
     }
     if (await run(() => trashTransaction(db, tx.id))) {
-      toast({ text: '已移到回收站', action: { label: '撤销', run: () => restoreTransaction(db, tx.id) } })
+      toast({ text: t('已移到回收站'), action: { label: t('撤销'), run: () => restoreTransaction(db, tx.id) } })
       goBack()
     }
   }
 
   return (
-    <Page title={TITLES[tx.type] ?? '记录'} back="/records">
+    <Page title={t(TITLES[tx.type] ?? '记录')} back="/records">
       <div className="record-head">
         <span className="emoji" aria-hidden="true">{describe(tx, ledger).icon}</span>
         <SignedAmount tx={tx} />
@@ -67,9 +68,9 @@ function RecordDetails({ id }: { id: string | undefined }) {
       </dl>
 
       {tx.photoIds.length > 0 && (
-        <section className="record-photos" aria-label="照片">
+        <section className="record-photos" aria-label={t('照片@many')}>
           {tx.photoIds.map((photoId, index) => (
-            <Link key={photoId} to={`/records/${tx.id}/photos/${photoId}`}><PhotoThumb id={photoId} alt={`第 ${index + 1} 张照片`} /></Link>
+            <Link key={photoId} to={`/records/${tx.id}/photos/${photoId}`}><PhotoThumb id={photoId} alt={t('第 {number} 张照片', { number: index + 1 })} /></Link>
           ))}
         </section>
       )}
@@ -77,8 +78,8 @@ function RecordDetails({ id }: { id: string | undefined }) {
       {refunds.length > 0 && (
         <section>
           <div className="section-title">
-            <h2>退款</h2>
-            <span className="muted">已退 {ledger.money(sumSen(refunds), tx.currency)}，还能退 {ledger.money(refundLeft, tx.currency)}</span>
+            <h2>{t('退款@many')}</h2>
+            <span className="muted">{t('已退 {refunded}，还能退 {left}', { refunded: ledger.money(sumSen(refunds), tx.currency), left: ledger.money(refundLeft, tx.currency) })}</span>
           </div>
           <div className="panel">{refunds.map((r) => <RecordRow key={r.id} tx={r} showDate={dayLabel(r.date)} />)}</div>
         </section>
@@ -87,9 +88,9 @@ function RecordDetails({ id }: { id: string | undefined }) {
       {debt && (
         <section>
           <div className="section-title">
-            <h2>还款</h2>
+            <h2>{t('还款@many')}</h2>
             <span className="muted">
-              {tx.forgivenAt !== null ? '不用还了' : debt.leftSen === 0 ? '已还清' : `已还 ${ledger.money(debt.paidSen, tx.currency)}，还剩 ${ledger.money(debt.leftSen, tx.currency)}`}
+              {tx.forgivenAt !== null ? t('不用还了') : debt.leftSen === 0 ? t('已还清') : t('已还 {paid}，还剩 {left}', { paid: ledger.money(debt.paidSen, tx.currency), left: ledger.money(debt.leftSen, tx.currency) })}
             </span>
           </div>
           {repays.length > 0 && (
@@ -98,35 +99,35 @@ function RecordDetails({ id }: { id: string | undefined }) {
           <div className="button-row record-actions">
             {debt.leftSen > 0 && (
               <>
-                <Link className="button primary" to={`/records/${tx.id}/repay`}>记还款</Link>
-                <button type="button" disabled={busy} onClick={() => void run(() => setForgiven(db, tx.id, true))}>不用还了</button>
+                <Link className="button primary" to={`/records/${tx.id}/repay`}>{t('记还款')}</Link>
+                <button type="button" disabled={busy} onClick={() => void run(() => setForgiven(db, tx.id, true))}>{t('不用还了')}</button>
               </>
             )}
             {tx.forgivenAt !== null && (
-              <button type="button" disabled={busy} onClick={() => void run(() => setForgiven(db, tx.id, false))}>撤销「不用还了」</button>
+              <button type="button" disabled={busy} onClick={() => void run(() => setForgiven(db, tx.id, false))}>{t('撤销「不用还了」')}</button>
             )}
           </div>
           {tx.forgivenAt !== null && (
-            <p className="muted">账户余额和统计都没有变。{tx.type === 'expense' && '这笔仍算你的支出，不想算的话，删除它就行。'}</p>
+            <p className="muted">{t('账户余额和统计都没有变。')}{tx.type === 'expense' && t('@space') + t('这笔仍算你的支出，不想算的话，删除它就行。')}</p>
           )}
         </section>
       )}
 
       {samePayment.length > 0 && (
         <section>
-          <div className="section-title"><h2>同一次付款</h2></div>
+          <div className="section-title"><h2>{t('同一次付款')}</h2></div>
           <div className="panel">{samePayment.map((t) => <RecordRow key={t.id} tx={t} />)}</div>
         </section>
       )}
 
       <FormError text={error} />
-      {confirming && <p className="hint-box" role="note">只会删除这一笔。同一次付款的另外 {samePayment.length} 笔会留着。</p>}
+      {confirming && <p className="hint-box" role="note">{t('只会删除这一笔。同一次付款的另外 {count} 笔会留着。', { count: samePayment.length })}</p>}
       <div className="button-row record-actions">
-        {tx.type !== 'adjustment' && <Link className={debt ? 'button' : 'button primary'} to={`/records/${tx.id}/edit`}>修改</Link>}
-        {refundLeft > 0 && <Link className="button" to={`/records/${tx.id}/refund`}>记退款</Link>}
-        <button type="button" className="danger-text" disabled={busy} onClick={() => void remove()}>{confirming ? '确认删除' : '删除'}</button>
+        {tx.type !== 'adjustment' && <Link className={debt ? 'button' : 'button primary'} to={`/records/${tx.id}/edit`}>{t('修改')}</Link>}
+        {refundLeft > 0 && <Link className="button" to={`/records/${tx.id}/refund`}>{t('记退款')}</Link>}
+        <button type="button" className="danger-text" disabled={busy} onClick={() => void remove()}>{confirming ? t('确认删除') : t('删除')}</button>
       </div>
-      {tx.type === 'adjustment' && <p className="muted">余额调整不能修改。数字不对的话，删除后重新对账。</p>}
+      {tx.type === 'adjustment' && <p className="muted">{t('余额调整不能修改。数字不对的话，删除后重新对账。')}</p>}
     </Page>
   )
 
@@ -134,39 +135,39 @@ function RecordDetails({ id }: { id: string | undefined }) {
     const { accountById, categoryById, tripById, personById, transactionById, transactions, money } = ledger
     const name = (accountId: string | null) => {
       const account = accountId ? accountById.get(accountId) : undefined
-      return account && `${account.name}${account.archivedAt !== null ? '（已归档）' : ''}`
+      return account && `${account.name}${account.archivedAt !== null ? t('（已归档）') : ''}`
     }
     const rows: [string, ReactNode][] = []
     if (record.type === 'transfer') {
       const fee = transactions.find((t) => t.parentTransferId === record.id)
-      rows.push(['从', name(record.accountId)], ['到', name(record.toAccountId)])
+      rows.push([t('从'), name(record.accountId)], [t('到'), name(record.toAccountId)])
       if (record.counterSen !== null) {
-        rows.push(['转出', money(record.amountSen, record.currency)],
-          ['收到', money(record.counterSen, accountById.get(record.toAccountId!)!.currency)])
+        rows.push([t('转出'), money(record.amountSen, record.currency)],
+          [t('收到'), money(record.counterSen, accountById.get(record.toAccountId!)!.currency)])
       }
-      if (fee) rows.push(['手续费', money(fee.amountSen, fee.currency)])
+      if (fee) rows.push([t('手续费'), money(fee.amountSen, fee.currency)])
     } else {
       if (record.type === 'refund') {
         const original = transactionById.get(record.originalTransactionId!)!
-        rows.push(['原来的支出', (
+        rows.push([t('原来的支出'), (
           <Link to={`/records/${original.id}`}>{describe(original, ledger).title} {money(original.amountSen, original.currency)}</Link>
         )])
       } else if (record.type === 'repay') {
         const original = transactionById.get(record.originalTransactionId!)!
         const person = personById.get(original.personId!)!.name
-        rows.push(['原来的欠款', (
-          <Link to={`/records/${original.id}`}>{original.type === 'lend' ? `${person}欠我` : `我欠${person}`} {money(original.amountSen, original.currency)}</Link>
+        rows.push([t('原来的欠款'), (
+          <Link to={`/records/${original.id}`}>{original.type === 'lend' ? t('{person}欠我', { person }) : t('我欠{person}', { person })} {money(original.amountSen, original.currency)}</Link>
         )])
-        if (record.counterSen !== null) rows.push(['抵掉', money(record.counterSen, original.currency)])
+        if (record.counterSen !== null) rows.push([t('抵掉'), money(record.counterSen, original.currency)])
       } else if (record.categoryId) {
-        rows.push(['分类', categoryById.get(record.categoryId)?.name])
+        rows.push([t('分类@one'), categoryById.get(record.categoryId)?.name])
       }
-      if (record.personId) rows.push([record.type === 'expense' ? '谁帮我付' : '朋友', personById.get(record.personId)!.name])
-      if (record.accountId) rows.push(['账户', name(record.accountId)])
+      if (record.personId) rows.push([record.type === 'expense' ? t('谁帮我付') : t('朋友@one'), personById.get(record.personId)!.name])
+      if (record.accountId) rows.push([t('账户@one'), name(record.accountId)])
     }
-    rows.push(['日期', dayLabel(record.date)])
-    if (record.isOuting) rows.push(['出去玩', (record.tripId && tripById.get(record.tripId)?.name) || '是'])
-    if (record.note) rows.push(['备注', record.note])
+    rows.push([t('日期'), dayLabel(record.date)])
+    if (record.isOuting) rows.push([t('出去玩'), (record.tripId && tripById.get(record.tripId)?.name) || t('是')])
+    if (record.note) rows.push([t('备注'), record.note])
     return rows
   }
 }

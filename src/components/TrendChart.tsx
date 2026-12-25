@@ -1,6 +1,7 @@
 import { CURRENCIES, type Currency } from '../domain/currency'
 import { useLedger } from '../ui/LedgerContext'
-import { monthLabel } from '../ui/text'
+import { monthLabel, shortMonthLabel } from '../ui/text'
+import { t } from '../i18n/t'
 
 export interface TrendMonth { month: string; expenseSen: number; incomeSen: number }
 
@@ -22,34 +23,36 @@ export function TrendChart({ months, currency, selected, onSelect }: {
   const max = niceMax(Math.max(...months.flatMap((m) => [m.expenseSen, m.incomeSen])))
   const height = (sen: number) => `${(Math.max(0, sen) / max) * 100}%`
   const tick = (sen: number) => (settings.hideAmounts ? '••••' : (sen / 100).toLocaleString('en-US'))
-  const expense = (m: TrendMonth) => `${m.expenseSen < 0 ? '净退款' : '支出'} ${rm(Math.abs(m.expenseSen))}`
+  const figures = (m: TrendMonth) => [
+    `${t('收入')} ${rm(m.incomeSen)}`, `${m.expenseSen < 0 ? t('净退款') : t('支出@total')} ${rm(Math.abs(m.expenseSen))}`,
+  ].join(t('，'))
 
   return (
     <div className="panel trend">
-      <p className="legend"><span><i className="bar-income" />收入</span><span><i className="bar-expense" />支出</span><small>{CURRENCIES[currency].symbol}</small></p>
+      <p className="legend"><span><i className="bar-income" />{t('收入')}</span><span><i className="bar-expense" />{t('支出@total')}</span><small>{CURRENCIES[currency].symbol}</small></p>
       <div className="trend-plot">
         <div className="trend-axis" aria-hidden="true"><span>{tick(max)}</span><span>{tick(max / 2)}</span><span>0</span></div>
         <div className="trend-months">
           {months.map((m) => (
             <button key={m.month} type="button" aria-pressed={m.month === selected} onClick={() => onSelect(m.month)}
-              title={`收入 ${rm(m.incomeSen)}，${expense(m)}`}
-              aria-label={`${monthLabel(m.month)}，收入 ${rm(m.incomeSen)}，${expense(m)}`}>
+              title={figures(m)}
+              aria-label={`${monthLabel(m.month)}${t('，')}${figures(m)}`}>
               <span className="trend-bars">
                 <i className="bar-income" style={{ height: height(m.incomeSen) }} />
                 <i className="bar-expense" style={{ height: height(m.expenseSen) }} />
               </span>
-              <span>{Number(m.month.slice(5))}月</span>
+              <span>{shortMonthLabel(m.month)}</span>
             </button>
           ))}
         </div>
       </div>
       <details>
-        <summary>看数字</summary>
+        <summary>{t('看数字')}</summary>
         <table>
-          <thead><tr><th>月份</th><th>收入</th><th>支出</th></tr></thead>
+          <thead><tr><th>{t('月份')}</th><th>{t('收入')}</th><th>{t('支出@total')}</th></tr></thead>
           <tbody>
             {[...months].reverse().map((m) => (
-              <tr key={m.month}><th>{monthLabel(m.month)}</th><td>{rm(m.incomeSen)}</td><td>{m.expenseSen < 0 && '净退款 '}{rm(Math.abs(m.expenseSen))}</td></tr>
+              <tr key={m.month}><th>{monthLabel(m.month)}</th><td>{rm(m.incomeSen)}</td><td>{m.expenseSen < 0 && `${t('净退款')} `}{rm(Math.abs(m.expenseSen))}</td></tr>
             ))}
           </tbody>
         </table>

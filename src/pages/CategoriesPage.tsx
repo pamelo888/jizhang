@@ -10,8 +10,9 @@ import type { CategoryKind } from '../db/types'
 import { useLedger } from '../ui/LedgerContext'
 import { useGoBack } from '../ui/navigation'
 import { useAction } from '../ui/Toast'
+import { t, type TextKey } from '../i18n/t'
 
-const KINDS: [CategoryKind, string][] = [['expense', '支出分类'], ['income', '收入分类']]
+const KINDS = [['expense', '支出分类', '添加支出分类'], ['income', '收入分类', '添加收入分类']] as const satisfies [CategoryKind, TextKey, TextKey][]
 const ICONS = [
   '🍜', '☕', '🛒', '🚌', '⛽', '🛍️', '👕', '🧾', '📱', '🏠', '🎡', '🎬', '🎮', '✈️', '💊', '💇',
   '📚', '🎓', '🐱', '🎁', '🏧', '👛', '💼', '💰', '📈', '📦',
@@ -20,18 +21,18 @@ const ICONS = [
 export function CategoriesPage() {
   const { categories } = useLedger()
   return (
-    <Page title="分类" back="/settings">
-      {KINDS.map(([kind, title]) => (
+    <Page title={t('分类')} back="/settings">
+      {KINDS.map(([kind, title, add]) => (
         <section key={kind}>
           <div className="section-title">
-            <h2>{title}</h2>
-            <Link to={`/categories/new?kind=${kind}`} aria-label={`添加${title}`}>添加</Link>
+            <h2>{t(title)}</h2>
+            <Link to={`/categories/new?kind=${kind}`} aria-label={t(add)}>{t('添加')}</Link>
           </div>
           <div className="panel">
             {categories.filter((c) => c.kind === kind).map((c) => (
               <Link key={c.id} className="row" to={`/categories/${c.id}`}>
                 <span className="emoji" aria-hidden="true">{c.icon}</span>
-                <span className="row-text"><span>{c.name}</span>{c.archivedAt !== null && <small>已停用</small>}</span>
+                <span className="row-text"><span>{c.name}</span>{c.archivedAt !== null && <small>{t('已停用')}</small>}</span>
                 <Icon name="chevron" />
               </Link>
             ))}
@@ -46,7 +47,7 @@ export function CategoryEditPage() {
   const { id } = useParams()
   const { categoryById } = useLedger()
   if (id && !categoryById.has(id)) {
-    return <Page title="分类" back="/categories"><p className="empty">这个分类已经不在了。</p></Page>
+    return <Page title={t('分类@one')} back="/categories"><p className="empty">{t('这个分类已经不在了。')}</p></Page>
   }
   return <CategoryForm key={id ?? 'new'} id={id} />
 }
@@ -74,33 +75,33 @@ function CategoryForm({ id }: { id: string | undefined }) {
   }
 
   return (
-    <Page title={category ? '编辑分类' : kind === 'income' ? '添加收入分类' : '添加支出分类'} back="/categories">
+    <Page title={category ? t('编辑分类') : kind === 'income' ? t('添加收入分类') : t('添加支出分类')} back="/categories">
       <form className="form" onSubmit={submit}>
-        <label className="field">名称
-          <input value={name} maxLength={20} placeholder="例如 咖啡" onChange={(event) => setName(event.target.value)} />
+        <label className="field">{t('名称')}
+          <input value={name} maxLength={20} placeholder={t('例如 咖啡')} onChange={(event) => setName(event.target.value)} />
         </label>
         <fieldset className="icons">
-          <legend>图标</legend>
+          <legend>{t('图标')}</legend>
           {[...new Set([icon, ...ICONS])].sort((a, b) => ICONS.indexOf(a) - ICONS.indexOf(b)).map((value) => (
             <button key={value} type="button" aria-pressed={icon === value} onClick={() => setIcon(value)}>{value}</button>
           ))}
         </fieldset>
         <FormError text={error} />
-        <button type="submit" className="primary wide" disabled={busy}>保存</button>
-        {category && category.systemKey !== null && <p className="muted">这个分类可以改名，但不能停用。</p>}
+        <button type="submit" className="primary wide" disabled={busy}>{t('保存')}</button>
+        {category && category.systemKey !== null && <p className="muted">{t('这个分类可以改名，但不能停用。')}</p>}
         {category && category.systemKey === null && (
           category.archivedAt !== null ? (
             <button type="button" className="wide" disabled={busy}
-              onClick={() => void finish(() => restoreCategory(db, category.id))}>恢复使用</button>
+              onClick={() => void finish(() => restoreCategory(db, category.id))}>{t('恢复使用')}</button>
           ) : used ? (
             <>
               <button type="button" className="danger-text wide" disabled={busy}
-                onClick={() => void finish(() => archiveCategory(db, category.id))}>停用</button>
-              <p className="muted">停用后，记账时不再出现，旧记录不变。</p>
+                onClick={() => void finish(() => archiveCategory(db, category.id))}>{t('停用')}</button>
+              <p className="muted">{t('停用后，记账时不再出现，旧记录不变。')}</p>
             </>
           ) : (
             <button type="button" className="danger-text wide" disabled={busy}
-              onClick={() => void finish(() => deleteCategory(db, category.id))}>删除</button>
+              onClick={() => void finish(() => deleteCategory(db, category.id))}>{t('删除')}</button>
           )
         )}
       </form>

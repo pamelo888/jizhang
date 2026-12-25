@@ -2,15 +2,13 @@ import { db } from '../db/db'
 import { budgetLevel, currentBudgets, SCOPES, type BudgetPeriod, type CycleRule, type Scope } from '../domain/budget'
 import { todayInMalaysia } from '../domain/date'
 import type { Ledger } from './LedgerContext'
+import { shortDay, shortWeekday } from './text'
+import { t } from '../i18n/t'
 
-const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日']
-
-export const weekdayLabel = (day: number) => `星期${WEEKDAYS[day - 1]}`
+export const weekdayLabel = (day: number) => t('星期{weekday}', { weekday: shortWeekday(day) })
 
 export const cycleLabel = ({ kind, startDay }: CycleRule) =>
-  (kind === 'week' ? `每周，${weekdayLabel(startDay)}开始` : `每月，${startDay} 号开始`)
-
-const shortDay = (date: string) => `${Number(date.slice(5, 7))}月${Number(date.slice(8))}日`
+  (kind === 'week' ? t('每周，{weekday}开始', { weekday: weekdayLabel(startDay) }) : t('每月，{day} 号开始', { day: startDay }))
 
 export const periodLabel = ({ start, end }: { start: string; end: string }) =>
   (start === end ? shortDay(start) : `${shortDay(start)} – ${shortDay(end)}`)
@@ -28,10 +26,10 @@ export const mainBudgets = ({ budgets, budgetCycles, mainCurrency }: Ledger) => 
 /** 一句话说明状态。 */
 export function budgetState(budget: BudgetPeriod, rm: (sen: number) => string): string {
   const { limitSen, usedSen, leftSen } = budget
-  if (limitSen <= 0) return `额度已用完${leftSen < 0 ? `，还要从下期扣 ${rm(-leftSen)}` : ''}`
-  if (leftSen < 0) return `超支 ${rm(-leftSen)}，会从下期扣`
-  if (leftSen === 0) return '已用 100%，刚好用完'
-  return `已用 ${Math.floor((usedSen / limitSen) * 100)}%，还剩 ${rm(leftSen)}`
+  if (limitSen <= 0) return leftSen < 0 ? t('额度已用完，还要从下期扣 {amount}', { amount: rm(-leftSen) }) : t('额度已用完')
+  if (leftSen < 0) return t('超支 {amount}，会从下期扣', { amount: rm(-leftSen) })
+  if (leftSen === 0) return t('已用 100%，刚好用完')
+  return t('已用 {percent}%，还剩 {amount}', { percent: Math.floor((usedSen / limitSen) * 100), amount: rm(leftSen) })
 }
 
 /** 提醒只是附带的：账已经存好了，算不出来也不能当成保存失败。 */
@@ -52,6 +50,6 @@ async function findCrossed(before: Ledger): Promise<string> {
   return SCOPES.flatMap((scope) => {
     const [a, b] = [old[scope], now[scope]]
     if (!a || !b || budgetLevel(b) <= budgetLevel(a)) return []
-    return `「${scopeName(before, scope)}」的预算${budgetState(b, before.mainMoney)}`
-  }).join('。')
+    return t('「{name}」的预算{state}', { name: scopeName(before, scope), state: budgetState(b, before.mainMoney) })
+  }).join(t('。'))
 }

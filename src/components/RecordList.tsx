@@ -3,6 +3,7 @@ import type { Transaction } from '../db/types'
 import { newestFirst } from '../domain/ledger'
 import { dayLabel } from '../ui/text'
 import { RecordRow } from './RecordRow'
+import { t } from '../i18n/t'
 
 const PAGE_SIZE = 100
 
@@ -26,7 +27,7 @@ export function RecordList({ transactions, accountId }: { transactions: Transact
         </section>
       ))}
       {transactions.length > limit && (
-        <button type="button" className="wide" onClick={() => setLimit(limit + PAGE_SIZE)}>显示更早的记录</button>
+        <button type="button" className="wide" onClick={() => setLimit(limit + PAGE_SIZE)}>{t('显示更早的记录')}</button>
       )}
     </>
   )

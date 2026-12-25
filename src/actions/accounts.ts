@@ -5,6 +5,7 @@ import { checkRecordDate, todayInMalaysia } from '../domain/date'
 import { accountBalances } from '../domain/ledger'
 import { formatMoney, MAX_AMOUNT_SEN } from '../domain/money'
 import { cleanName, ledgerWrite, rule } from './core'
+import { t } from '../i18n/t'
 
 export const ACCOUNT_COLORS = ['#1f6fb5', '#c98a00', '#2c7a55', '#7a5fd0', '#c2543f', '#2f7f92', '#6b7280']
 
@@ -19,23 +20,23 @@ export interface AccountInput {
 }
 
 function checkOpening(input: Pick<AccountInput, 'openingBalanceSen' | 'openingDate'>, now: number) {
-  rule(Number.isInteger(input.openingBalanceSen) && Math.abs(input.openingBalanceSen) <= MAX_AMOUNT_SEN, '余额格式不对')
+  rule(Number.isInteger(input.openingBalanceSen) && Math.abs(input.openingBalanceSen) <= MAX_AMOUNT_SEN, t('余额格式不对'))
   const date = checkRecordDate(input.openingDate, now)
-  rule(date !== 'future', '开始日期不能是未来')
-  rule(date === 'ok', '请选择开始日期')
+  rule(date !== 'future', t('开始日期不能是未来'))
+  rule(date === 'ok', t('请选择开始日期'))
 }
 
 async function checkNameFree(db: LedgerDB, name: string, ownId?: string) {
   const same = await db.accounts.where('name').equals(name).first()
-  rule(!same || same.id === ownId, `已经有叫「${name}」的账户${same?.archivedAt ? '，已归档' : ''}`)
+  rule(!same || same.id === ownId, t(same?.archivedAt ? '已经有叫「{name}」的账户，已归档' : '已经有叫「{name}」的账户', { name }))
 }
 
 async function insert(db: LedgerDB, id: string, input: AccountInput, now: number) {
-  const name = cleanName(input.name, '账户')
+  const name = cleanName(input.name, t('账户@word'))
   checkOpening(input, now)
   await checkNameFree(db, name)
   const currency = input.currency ?? (await db.settings.get('main'))!.mainCurrency
-  rule(CURRENCY_CODES.includes(currency), '请选择货币')
+  rule(CURRENCY_CODES.includes(currency), t('请选择货币'))
   const last = await db.accounts.orderBy('sortOrder').last()
   await db.accounts.add({
     id,
@@ -66,7 +67,7 @@ export function setUpAccounts(
   mainCurrency: Currency = 'MYR',
 ): Promise<void> {
   return ledgerWrite(db, now, async () => {
-    rule(inputs.length > 0, '至少要有一个账户')
+    rule(inputs.length > 0, t('至少要有一个账户'))
     // 另一个窗口已经设置过时，不重复建立。
     if ((await db.accounts.count()) > 0) return
     await db.settings.update('main', { mainCurrency })
@@ -90,16 +91,16 @@ export async function accountHasRecords(db: LedgerDB, id: string): Promise<boole
 export function updateAccount(db: LedgerDB, id: string, input: AccountInput, now = Date.now()): Promise<void> {
   return ledgerWrite(db, now, async () => {
     const account = await db.accounts.get(id)
-    rule(account, '这个账户已经不存在')
-    const name = cleanName(input.name, '账户')
+    rule(account, t('这个账户已经不存在'))
+    const name = cleanName(input.name, t('账户@word'))
     await checkNameFree(db, name, id)
     const currency = input.currency ?? account.currency
     const openingChanged = currency !== account.currency ||
       input.openingBalanceSen !== account.openingBalanceSen || input.openingDate !== account.openingDate
     if (openingChanged) {
-      rule(account.archivedAt === null, '这个账户已归档，要先恢复才能改货币和余额')
+      rule(account.archivedAt === null, t('这个账户已归档，要先恢复才能改货币和余额'))
       checkOpening(input, now)
-      rule(!(await accountHasRecords(db, id)), '已经有记录的账户，不能改货币、初始余额和开始日期')
+      rule(!(await accountHasRecords(db, id)), t('已经有记录的账户，不能改货币、初始余额和开始日期'))
     }
     const changes: Partial<Account> = {
       name,
@@ -116,18 +117,18 @@ export function updateAccount(db: LedgerDB, id: string, input: AccountInput, now
 
 async function checkNotLast(db: LedgerDB, id: string) {
   const others = await db.accounts.filter((a) => a.id !== id && a.archivedAt === null).count()
-  rule(others > 0, '至少要保留一个账户')
+  rule(others > 0, t('至少要保留一个账户'))
 }
 
 /** 余额为 0 才能归档，之后它的余额不会再变。 */
 export function archiveAccount(db: LedgerDB, id: string, now = Date.now()): Promise<void> {
   return ledgerWrite(db, now, async () => {
     const account = await db.accounts.get(id)
-    rule(account, '这个账户已经不存在')
+    rule(account, t('这个账户已经不存在'))
     if (account.archivedAt !== null) return
     await checkNotLast(db, id)
     const balance = accountBalances([account], await db.transactions.toArray()).get(id)!
-    rule(balance === 0, `还有 ${formatMoney(balance, account.currency)}，余额为 0 才能归档`)
+    rule(balance === 0, t('还有 {amount}，余额为 0 才能归档', { amount: formatMoney(balance, account.currency) }))
     await db.accounts.update(id, { archivedAt: now, updatedAt: now })
   })
 }
@@ -142,7 +143,7 @@ export function deleteAccount(db: LedgerDB, id: string, now = Date.now()): Promi
   return ledgerWrite(db, now, async () => {
     const account = await db.accounts.get(id)
     if (!account) return
-    rule(!(await accountHasRecords(db, id)), '这个账户有记录（包括回收站里的），不能删除')
+    rule(!(await accountHasRecords(db, id)), t('这个账户有记录（包括回收站里的），不能删除'))
     await checkNotLast(db, id)
     await db.accounts.delete(id)
   })

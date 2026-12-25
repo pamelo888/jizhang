@@ -10,6 +10,7 @@ import { dayLabel } from '../ui/text'
 import { useAction, useToast } from '../ui/Toast'
 import { sortCurrencies, type Currency } from '../domain/currency'
 import { FormError } from './Page'
+import { rich, t } from '../i18n/t'
 
 const countRecords = (transactions: { deletedAt: number | null }[]) =>
   transactions.filter((t) => t.deletedAt === null).length
@@ -27,14 +28,14 @@ export function RestoreBackup({ onExportFirst, onDone }: { onExportFirst?: () =>
     if (!file) return
     setBackup(null)
     void run(async () => {
-      rule(file.size < 100_000_000, '文件太大了，不是记账 App 的备份')
+      rule(file.size < 100_000_000, t('文件太大了，不是记账 App 的备份'))
       setBackup(await readBackup(await file.text()))
     })
   }
 
   const restore = async () => {
     if (await run(() => restoreBackup(db, backup!))) {
-      toast({ text: '已恢复' })
+      toast({ text: t('已恢复') })
       onDone()
     }
   }
@@ -43,7 +44,7 @@ export function RestoreBackup({ onExportFirst, onDone }: { onExportFirst?: () =>
     return (
       <>
         <label className={busy ? 'button wide file-button busy' : 'button wide file-button'}>
-          {busy ? '正在检查…' : '选择备份文件'}
+          {busy ? t('正在检查…') : t('选择备份文件')}
           {/* 不限制文件类型：有些手机会把从 Drive 下载的 .json 显示成不能选。 */}
           <input type="file" disabled={busy} onChange={choose} />
         </label>
@@ -60,27 +61,28 @@ export function RestoreBackup({ onExportFirst, onDone }: { onExportFirst?: () =>
   return (
     <div className="restore-summary">
       <dl className="status-list">
-        <div><dt>备份日期</dt><dd>{dayLabel(todayInMalaysia(exportedAt))}</dd></div>
-        <div><dt>账户</dt><dd>{data.accounts.length} 个</dd></div>
-        <div><dt>记录</dt><dd>{countRecords(data.transactions)} 笔</dd></div>
-        <div><dt>可支配总额</dt><dd>{moneyList(totals)}</dd></div>
+        <div><dt>{t('备份日期')}</dt><dd>{dayLabel(todayInMalaysia(exportedAt))}</dd></div>
+        <div><dt>{t('账户')}</dt><dd>{t('{count} 个', { count: data.accounts.length })}</dd></div>
+        <div><dt>{t('记录@many')}</dt><dd>{t('{count} 笔', { count: countRecords(data.transactions) })}</dd></div>
+        <div><dt>{t('可支配总额')}</dt><dd>{moneyList(totals)}</dd></div>
       </dl>
       {backup.channel !== channel && (
         <p className="hint-box" role="note">
-          这份备份来自{backup.channel === 'test' ? '测试版，里面可能不是真账' : '正式版'}，请确认没有选错文件。
+          {t(backup.channel === 'test'
+            ? '这份备份来自测试版，里面可能不是真账，请确认没有选错文件。' : '这份备份来自正式版，请确认没有选错文件。')}
         </p>
       )}
       {accounts.length > 0 && (
         <div className="hint-box" role="note">
-          <p>恢复会<strong>覆盖</strong>现在的整本账（{countRecords(transactions)} 笔记录），不会合并。</p>
-          {onExportFirst && <p><button type="button" onClick={onExportFirst}>先导出现在的账</button></p>}
+          <p>{rich('恢复会{overwrite}现在的整本账（{count} 笔记录），不会合并。', { overwrite: <strong>{t('覆盖')}</strong>, count: countRecords(transactions) })}</p>
+          {onExportFirst && <p><button type="button" onClick={onExportFirst}>{t('先导出现在的账')}</button></p>}
         </div>
       )}
       <FormError text={error} />
       <div className="button-row">
         <button type="button" className={accounts.length > 0 ? 'button-danger' : 'primary'} disabled={busy}
-          onClick={() => void restore()}>{accounts.length > 0 ? '确认覆盖' : '恢复这份备份'}</button>
-        <button type="button" disabled={busy} onClick={() => setBackup(null)}>取消</button>
+          onClick={() => void restore()}>{accounts.length > 0 ? t('确认覆盖') : t('恢复这份备份')}</button>
+        <button type="button" disabled={busy} onClick={() => setBackup(null)}>{t('取消')}</button>
       </div>
     </div>
   )

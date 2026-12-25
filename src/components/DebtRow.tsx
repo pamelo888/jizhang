@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import type { Debt } from '../domain/debts'
 import { useLedger } from '../ui/LedgerContext'
 import { dayLabel } from '../ui/text'
+import { t } from '../i18n/t'
 
 const LATE_DAYS = 7
 
@@ -12,18 +13,18 @@ export function DebtRow({ debt }: { debt: Debt }) {
   const settled = leftSen === 0
   const late = !settled && days > LATE_DAYS
   const about = [
-    tx.type === 'expense' ? `帮我付${categoryById.get(tx.categoryId!)!.name}` : '',
+    tx.type === 'expense' ? t('帮我付{category}', { category: categoryById.get(tx.categoryId!)!.name }) : '',
     tx.note,
-    settled ? (tx.forgivenAt !== null ? '不用还了' : '已还清') : '',
-    !settled && paidSen > 0 ? `共 ${money(tx.amountSen, tx.currency)}，已还 ${money(paidSen, tx.currency)}` : '',
+    settled ? (tx.forgivenAt !== null ? t('不用还了') : t('已还清')) : '',
+    !settled && paidSen > 0 ? t('共 {total}，已还 {paid}', { total: money(tx.amountSen, tx.currency), paid: money(paidSen, tx.currency) }) : '',
   ].filter(Boolean).join(' · ')
   return (
     <Link className="row" to={`/records/${tx.id}`}>
       <span className="row-text">
-        <span>{owedToMe ? `${person}欠我` : `我欠${person}`}</span>
+        <span>{owedToMe ? t('{person}欠我', { person }) : t('我欠{person}', { person })}</span>
         <small>
           {dayLabel(tx.date)}
-          {!settled && days > 0 && <> · <span className={late ? 'late' : undefined}>已经 {days} 天</span></>}
+          {!settled && days > 0 && <> · <span className={late ? 'late' : undefined}>{t('已经 {days} 天', { days })}</span></>}
           {about && ` · ${about}`}
         </small>
       </span>

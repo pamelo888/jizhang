@@ -5,16 +5,21 @@ import type { DriveLink, Settings } from '../db/types'
 import { todayInMalaysia } from '../domain/date'
 import { photoFileName } from '../photos/photos'
 import { createBackup } from './backup'
+import { t, translateKnown } from '../i18n/t'
 
 const DAY_MS = 24 * 60 * 60 * 1000
+
+/** 备份脚本在 Drive 里取的名字，和界面语言无关。改了会对不上脚本的回复。 */
+export const DRIVE_FOLDERS: Record<Channel, string> = { production: '记账备份', test: '记账测试备份' }
+const driveFileName = (channel: Channel, now: number) => `${DRIVE_FOLDERS[channel]}-${todayInMalaysia(now)}.json`
 
 /** 连接码就是脚本发布后的网址。网址里有一长串猜不到的编号，而且只能用来存入。 */
 export function parseConnectionCode(input: string): string {
   const text = input.trim()
-  rule(text !== '', '请贴上连接码')
+  rule(text !== '', t('请贴上连接码'))
   const match = /^https:\/\/script\.google\.com\/macros\/(?:u\/\d+\/)?s\/([\w-]{20,})\/(exec|dev)(?:\?.*)?$/.exec(text)
-  rule(match, '连接码不对。它是一个网址，开头是 https://script.google.com/macros/s/，结尾是 /exec')
-  rule(match[2] === 'exec', '这是测试用的网址，结尾是 /dev。请复制「部署」画面里结尾是 /exec 的那个')
+  rule(match, t('连接码不对。它是一个网址，开头是 https://script.google.com/macros/s/，结尾是 /exec'))
+  rule(match[2] === 'exec', t('这是测试用的网址，结尾是 /dev。请复制「部署」画面里结尾是 /exec 的那个'))
   return `https://script.google.com/macros/s/${match[1]}/exec`
 }
 
@@ -32,24 +37,24 @@ async function send(url: string, content: object, fileName: string): Promise<voi
     })
   } catch (error) {
     console.error(error)
-    throw new RuleError('连不上备份脚本。可能是网络问题，也可能是连接码或脚本的设置不对')
+    throw new RuleError(t('连不上备份脚本。可能是网络问题，也可能是连接码或脚本的设置不对'))
   }
   let reply: { ok?: unknown; saved?: unknown; error?: unknown } | null
   try {
     reply = await response.json()
   } catch {
-    throw new RuleError('备份脚本没有正常回复，可能要重新授权或重新部署')
+    throw new RuleError(t('备份脚本没有正常回复，可能要重新授权或重新部署'))
   }
   if (reply?.ok === true && reply.saved === fileName) return
-  throw new RuleError(`没有存进 Drive：${typeof reply?.error === 'string' ? reply.error : '脚本的回复不对'}`)
+  throw new RuleError(t('没有存进 Drive：{reason}', { reason: typeof reply?.error === 'string' ? translateKnown(reply.error) : t('脚本的回复不对') }))
 }
 
 /** 先真的备份一次，成功了才记住连接码。 */
 export async function connectDrive(db: LedgerDB, channel: Channel, input: string, now = Date.now()): Promise<void> {
   const url = parseConnectionCode(input)
   const ledgerId = (await db.drive.get('drive'))?.ledgerId ?? newLedgerId(now)
-  const { fileName, text, changeAt } = await createBackup(db, channel, now)
-  await send(url, { ledgerId, date: todayInMalaysia(now), file: text }, fileName)
+  const { text, changeAt } = await createBackup(db, channel, now)
+  await send(url, { ledgerId, date: todayInMalaysia(now), file: text }, driveFileName(channel, now))
   await db.drive.put({
     id: 'drive', url, ledgerId, savedAt: now, savedChangeAt: changeAt, failure: null, signInRemindedAt: now,
   })
@@ -103,8 +108,8 @@ export async function backUpToDrive(db: LedgerDB, channel: Channel, now = Date.n
   try {
     // 只剩照片没传时，不用再传一次账本。
     if (needsUpload(link, (await db.settings.get('main'))!) || await countPhotosToUpload(db, link) === 0) {
-      const { fileName, text, changeAt } = await createBackup(db, channel, now)
-      await send(link.url, { ledgerId: link.ledgerId, date: todayInMalaysia(now), file: text }, fileName)
+      const { text, changeAt } = await createBackup(db, channel, now)
+      await send(link.url, { ledgerId: link.ledgerId, date: todayInMalaysia(now), file: text }, driveFileName(channel, now))
       await record({ savedAt: now, savedChangeAt: changeAt })
     }
     await uploadPhotos(db, channel, link)
@@ -112,7 +117,7 @@ export async function backUpToDrive(db: LedgerDB, channel: Channel, now = Date.n
     return null
   } catch (error) {
     if (!(error instanceof RuleError)) console.error(error)
-    const message = error instanceof RuleError ? error.message : '备份时出错了'
+    const message = error instanceof RuleError ? error.message : t('备份时出错了')
     await record({ failure: { since: link.failure?.since ?? now, at: now, message } })
     return message
   }

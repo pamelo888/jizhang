@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
+import { t } from '../i18n/t'
 
 let registration: ServiceWorkerRegistration | undefined
 
@@ -21,8 +22,8 @@ export function UpdateNotice() {
   if (!needRefresh) return null
   return (
     <div className="notice" role="status">
-      <span>有新版本</span>
-      <button type="button" onClick={() => void updateServiceWorker(true)}>点此更新</button>
+      <span>{t('有新版本')}</span>
+      <button type="button" onClick={() => void updateServiceWorker(true)}>{t('点此更新')}</button>
     </div>
   )
 }

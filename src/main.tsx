@@ -8,8 +8,10 @@ import './themes/look.css'
 import './themes/wallet.css'
 import './themes/sky.css'
 import './themes/journal.css'
+import { startLanguage } from './i18n/language'
 import { startTheme } from './themes/useTheme'
 
+startLanguage()
 startTheme()
 
 // GitHub Pages 没有服务器路由，用 #/… 的网址，刷新任何页面都不会 404。

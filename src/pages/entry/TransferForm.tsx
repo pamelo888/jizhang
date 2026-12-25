@@ -7,13 +7,14 @@ import type { Transaction } from '../../db/types'
 import { CURRENCIES } from '../../domain/currency'
 import { formatMoney, parseAmount } from '../../domain/money'
 import { useLedger } from '../../ui/LedgerContext'
-import { MONEY_ERRORS } from '../../ui/text'
+import { moneyError } from '../../ui/text'
 import { AmountForm } from './AmountForm'
 import {
   AccountChips, balanceNotices, balancesAfter, CounterField, DateNote, defaultAccountId, Notices, plainAmount, selectableAccounts,
   type DraftState,
 } from './fields'
 import { useSave } from './useSave'
+import { rich, t } from '../../i18n/t'
 
 /** 手续费选填，空白和 0 都表示没有。 */
 function parseFee(text: string) {
@@ -51,42 +52,42 @@ export function TransferForm({ heading, state, editing }: { heading: ReactNode; 
     ready ? pending(amount.sen, fee.sen) : null)
 
   const submit = () => save([fromId, toId], async (amountSen) => {
-    rule(fee.ok, fee.ok ? '' : `手续费：${MONEY_ERRORS[fee.error]}`)
-    if (crossing) rule(received.ok, received.ok ? '' : `收到多少${CURRENCIES[to.currency].name}：${MONEY_ERRORS[received.error]}`)
+    rule(fee.ok, fee.ok ? '' : t('手续费：{problem}', { problem: moneyError(fee.error) }))
+    if (crossing) rule(received.ok, received.ok ? '' : t('收到多少{currency}：{problem}', { currency: CURRENCIES[to.currency].name, problem: moneyError(received.error) }))
     await (editing ? updateTransfer : createTransfer)(db, draft.id, {
       amountSen, toAmountSen: counterSen, feeSen: fee.sen, date: draft.date, accountId: fromId, toAccountId: toId, note: draft.note,
     })
   }, (amountSen) => {
     const after = balancesAfter(ledger, draft.id, draft.date, pending(amountSen, fee.ok ? fee.sen : 0))
-    return `已转账，${[fromId, toId].map((id) => `${accountById.get(id)!.name} ${money(after.get(id)!, accountById.get(id)!.currency)}`).join('，')}`
+    return t('已转账，{balances}', { balances: [fromId, toId].map((id) => `${accountById.get(id)!.name} ${money(after.get(id)!, accountById.get(id)!.currency)}`).join(t('，')) })
   })
 
   return (
     <AmountForm heading={heading} currency={from.currency} amountText={draft.amountText} busy={busy} error={error} onSubmit={submit}
       onAmount={(amountText) => { change({ amountText }); setError(null) }}>
       {accounts.length < 2 ? (
-        <p className="hint-box">转账需要两个账户，<Link to="/accounts/new">先添加一个</Link>。</p>
+        <p className="hint-box">{rich('转账需要两个账户，{add}。', { add: <Link to="/accounts/new">{t('先添加一个@word')}</Link> })}</p>
       ) : (
         <>
-          <AccountChips legend="从哪里转出" accounts={accounts} value={fromId}
+          <AccountChips legend={t('从哪里转出')} accounts={accounts} value={fromId}
             onChange={(id) => { setFromId(id); if (id === toId) setToId(''); setError(null) }} />
-          <AccountChips legend="转到哪里" accounts={accounts.filter((a) => a.id !== fromId)} value={toId}
+          <AccountChips legend={t('转到哪里')} accounts={accounts.filter((a) => a.id !== fromId)} value={toId}
             onChange={(id) => { setToId(id); setError(null) }} />
           {crossing && (
             <>
-              <CounterField label={`${to.name}收到多少`} currency={to.currency} value={receivedText}
+              <CounterField label={t('{account}收到多少', { account: to.name })} currency={to.currency} value={receivedText}
                 onChange={(text) => { setReceivedText(text); setError(null) }} />
-              <p className="muted">照实际拿到的填，App 不算汇率。换钱不算支出或收入。</p>
+              <p className="muted">{t('照实际拿到的填，App 不算汇率。换钱不算支出或收入。')}</p>
             </>
           )}
         </>
       )}
-      <label className="field">手续费（选填{from.currency !== ledger.mainCurrency && `，${CURRENCIES[from.currency].symbol}`}）
+      <label className="field">{from.currency === ledger.mainCurrency ? t('手续费（选填）') : t('手续费（选填，{symbol}）', { symbol: CURRENCIES[from.currency].symbol })}
         <input inputMode="decimal" autoComplete="off" placeholder="0.00" value={feeText}
           onChange={(event) => { setFeeText(event.target.value); setError(null) }} />
       </label>
       {amount.ok && fee.ok && fee.sen > 0 && (
-        <p className="muted">{accountById.get(fromId)!.name}一共少 {formatMoney(amount.sen + fee.sen, from.currency)}，手续费算进支出。</p>
+        <p className="muted">{t('{account}一共少 {amount}，手续费算进支出。', { account: accountById.get(fromId)!.name, amount: formatMoney(amount.sen + fee.sen, from.currency) })}</p>
       )}
       <Notices items={notices} />
       <DateNote draft={draft} change={change} />

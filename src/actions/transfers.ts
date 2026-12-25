@@ -3,6 +3,7 @@ import type { Transaction } from '../db/types'
 import { MAX_AMOUNT_SEN } from '../domain/money'
 import { ledgerWrite, rule } from './core'
 import { checkAccountActive, checkBasics, checkCounter, currencyOf, getEditable, NO_LINKS } from './transactions'
+import { t } from '../i18n/t'
 
 export interface TransferInput {
   /** 转出多少，用转出账户的货币。 */
@@ -19,13 +20,13 @@ export interface TransferInput {
 
 async function checkTransfer(db: LedgerDB, input: TransferInput, now: number) {
   const note = checkBasics(input, now)
-  rule(Number.isInteger(input.feeSen) && input.feeSen >= 0 && input.feeSen <= MAX_AMOUNT_SEN, '手续费格式不对')
-  rule(input.toAccountId !== '', '请选择转到哪个账户')
-  rule(input.accountId !== input.toAccountId, '转出和转入不能是同一个账户')
+  rule(Number.isInteger(input.feeSen) && input.feeSen >= 0 && input.feeSen <= MAX_AMOUNT_SEN, t('手续费格式不对'))
+  rule(input.toAccountId !== '', t('请选择转到哪个账户'))
+  rule(input.accountId !== input.toAccountId, t('转出和转入不能是同一个账户'))
   const currency = await currencyOf(db, input.accountId)
   return {
     amountSen: input.amountSen, currency,
-    counterSen: checkCounter(currency, await currencyOf(db, input.toAccountId), input.toAmountSen, '收到多少'),
+    counterSen: checkCounter(currency, await currencyOf(db, input.toAccountId), input.toAmountSen, t('收到多少@word')),
     date: input.date, accountId: input.accountId, toAccountId: input.toAccountId, note,
   }
 }

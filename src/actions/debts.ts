@@ -5,6 +5,7 @@ import { findOrCreatePerson } from './people'
 import {
   checkAccountActive, checkBasics, currencyOf, checkDebtAgainstRepays, checkRepayFits, getEditable, NO_LINKS, repaysFor,
 } from './transactions'
+import { t } from '../i18n/t'
 
 export interface DebtInput {
   type: 'lend' | 'borrow'
@@ -96,9 +97,9 @@ export function updateRepay(db: LedgerDB, id: string, input: RepayInput, now = D
 export function setForgiven(db: LedgerDB, id: string, forgiven: boolean, now = Date.now()): Promise<void> {
   return ledgerWrite(db, now, async () => {
     const debt = await db.transactions.get(id)
-    rule(debt && debt.deletedAt === null && isDebt(debt), '这笔欠款已经不在了')
+    rule(debt && debt.deletedAt === null && isDebt(debt), t('这笔欠款已经不在了'))
     if ((debt.forgivenAt !== null) === forgiven) return
-    if (forgiven) rule(sumSettled(await repaysFor(db, id).toArray()) < debt.amountSen, '这笔欠款已经还清了')
+    if (forgiven) rule(sumSettled(await repaysFor(db, id).toArray()) < debt.amountSen, t('这笔欠款已经还清了'))
     await db.transactions.update(id, { forgivenAt: forgiven ? now : null, updatedAt: now })
   })
 }

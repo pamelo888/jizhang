@@ -7,7 +7,8 @@ import { pressKey } from '../../domain/keypad'
 import { formatMoney, parseAmount } from '../../domain/money'
 import { Peek } from '../../themes/art'
 import { useGoBack } from '../../ui/navigation'
-import { MONEY_ERRORS } from '../../ui/text'
+import { moneyError } from '../../ui/text'
+import { t } from '../../i18n/t'
 
 const usesPhoneKeyboard = (target: EventTarget) =>
   target instanceof HTMLInputElement && !['checkbox', 'radio', 'date', 'file'].includes(target.type)
@@ -33,7 +34,7 @@ export function AmountForm({ heading, currency, amountText, onAmount, busy, erro
   }
   const goBack = useGoBack('/')
   const amount = parseAmount(amountText)
-  const problem = !amount.ok && !['empty', 'incomplete'].includes(amount.error) ? MONEY_ERRORS[amount.error] : null
+  const problem = !amount.ok && !['empty', 'incomplete'].includes(amount.error) ? moneyError(amount.error) : null
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -44,7 +45,7 @@ export function AmountForm({ heading, currency, amountText, onAmount, busy, erro
     <form className="entry" onSubmit={submit}>
       <div className="entry-top">
         <header className="page-header">
-          <button type="button" className="icon-button back" onClick={goBack} aria-label="关闭"><Icon name="close" /></button>
+          <button type="button" className="icon-button back" onClick={goBack} aria-label={t('关闭')}><Icon name="close" /></button>
           {heading}
         </header>
         <div className="perch">
@@ -52,7 +53,7 @@ export function AmountForm({ heading, currency, amountText, onAmount, busy, erro
           <label className="amount-field">
             <span>{CURRENCIES[currency].symbol}</span>
             {/* inputMode="none"：手机上用下面的键盘，电脑上可以直接打字。 */}
-            <input aria-label="金额" inputMode="none" autoComplete="off" autoFocus placeholder="0.00"
+            <input aria-label={t('金额')} inputMode="none" autoComplete="off" autoFocus placeholder="0.00"
               value={amountText} onChange={(event) => onAmount(event.target.value)} />
           </label>
         </div>

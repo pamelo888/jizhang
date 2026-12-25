@@ -8,6 +8,7 @@ import type { Account } from '../db/types'
 import { HOME_ACCOUNTS } from '../domain/ledger'
 import { useLedger } from '../ui/LedgerContext'
 import { useAction } from '../ui/Toast'
+import { t } from '../i18n/t'
 
 export function AccountsPage() {
   const { accounts, activeAccounts, balances, amount } = useLedger()
@@ -18,13 +19,13 @@ export function AccountsPage() {
 
   const row = (a: Account) => (
     <Link className="row" to={`/accounts/${a.id}`}>
-      <span className="row-text"><span>{a.name}</span>{!a.includeInDisposable && <small>不计入可支配总额</small>}</span>
+      <span className="row-text"><span>{a.name}</span>{!a.includeInDisposable && <small>{t('不计入可支配总额')}</small>}</span>
       <span className="money">{amount(balances.get(a.id)!, a.currency)}</span>
     </Link>
   )
   const moveButton = (a: Account, direction: 'up' | 'down', disabled: boolean) => (
     <button type="button" className="icon-button" disabled={disabled}
-      aria-label={`把 ${a.name} 往${direction === 'up' ? '上' : '下'}移`}
+      aria-label={t(direction === 'up' ? '把 {name} 往上移' : '把 {name} 往下移', { name: a.name })}
       onClick={() => void run(() => moveAccount(db, a.id, direction))}><Icon name={direction} /></button>
   )
   const orderRow = (a: Account, index: number) => (
@@ -36,12 +37,12 @@ export function AccountsPage() {
   )
 
   return (
-    <Page title="账户" back="/settings" action={<Link className="button" to="/accounts/new">添加</Link>}>
+    <Page title={t('账户')} back="/settings" action={<Link className="button" to="/accounts/new">{t('添加')}</Link>}>
       {activeAccounts.length > 1 && (
         <div className="accounts-tools">
-          <p className="muted">{someHidden ? `首页显示前 ${HOME_ACCOUNTS} 个，其余的收在这里` : '首页和记账时都用这个顺序'}</p>
+          <p className="muted">{someHidden ? t('首页显示前 {count} 个，其余的收在这里', { count: HOME_ACCOUNTS }) : t('首页和记账时都用这个顺序')}</p>
           <button type="button" className={ordering ? 'primary' : ''} onClick={() => setOrdering(!ordering)}>
-            {ordering ? '完成' : '调整顺序'}
+            {ordering ? t('完成') : t('调整顺序')}
           </button>
         </div>
       )}
@@ -49,14 +50,14 @@ export function AccountsPage() {
       <div className="panel">
         {activeAccounts.map((a, index) => (
           <Fragment key={a.id}>
-            {someHidden && index === HOME_ACCOUNTS && <p className="home-limit">以下不在首页显示</p>}
+            {someHidden && index === HOME_ACCOUNTS && <p className="home-limit">{t('以下不在首页显示')}</p>}
             {ordering ? orderRow(a, index) : row(a)}
           </Fragment>
         ))}
       </div>
       {archived.length > 0 && (
         <section>
-          <div className="section-title"><h2>已归档</h2></div>
+          <div className="section-title"><h2>{t('已归档')}</h2></div>
           <div className="panel">{archived.map((a) => <Fragment key={a.id}>{row(a)}</Fragment>)}</div>
         </section>
       )}

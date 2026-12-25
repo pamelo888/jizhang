@@ -12,7 +12,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: 'list',
-  use: { baseURL: 'http://localhost:4173', launchOptions, actionTimeout: 5000 },
+  // 第一次打开跟随手机语言，所以要指定；英文画面在 language.spec.ts 里测。
+  use: { baseURL: 'http://localhost:4173', locale: 'zh-CN', launchOptions, actionTimeout: 5000 },
   projects: [
     { name: '安卓手机', use: { ...devices['Pixel 7'] } },
     { name: '电脑', use: { ...devices['Desktop Chrome'] } },

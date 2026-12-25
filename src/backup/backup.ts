@@ -5,6 +5,7 @@ import type { Settings } from '../db/types'
 import { splitCycles } from '../domain/budget'
 import { todayInMalaysia } from '../domain/date'
 import { checkLedgerData, type LedgerData } from './schema'
+import { t } from '../i18n/t'
 
 /** 备份文件的格式版本。数据结构有变时加 1，并在 upgrade 里把旧格式转成新的。 */
 export const BACKUP_FORMAT = 4
@@ -65,7 +66,7 @@ export async function createBackup(
   // 导出前先用恢复时的规则检查一遍，不让用户拿到一份恢复不了的备份。
   await readBackup(text)
   return {
-    fileName: `记账${channel === 'test' ? '测试' : ''}备份-${todayInMalaysia(now)}.json`,
+    fileName: t(channel === 'test' ? '记账测试备份-{date}.json' : '记账备份-{date}.json', { date: todayInMalaysia(now) }),
     text,
     changeAt: data.settings.lastChangeAt,
   }
@@ -85,14 +86,14 @@ export async function readBackup(text: string): Promise<Backup> {
   try {
     file = JSON.parse(text)
   } catch {
-    throw new RuleError('这个文件打不开，可能不是备份，或没有下载完整')
+    throw new RuleError(t('这个文件打不开，可能不是备份，或没有下载完整'))
   }
   if (typeof file !== 'object' || file === null || file.app !== 'jizhang' || typeof file.format !== 'number') {
-    throw new RuleError('这不是记账 App 的备份文件')
+    throw new RuleError(t('这不是记账 App 的备份文件'))
   }
-  if (file.format > BACKUP_FORMAT) throw new RuleError('这份备份来自更新版本的 App，请先更新 App 再恢复')
+  if (file.format > BACKUP_FORMAT) throw new RuleError(t('这份备份来自更新版本的 App，请先更新 App 再恢复'))
 
-  const damaged = '备份文件已损坏，不能恢复'
+  const damaged = t('备份文件已损坏，不能恢复')
   if (file.checksum !== await checksum(file.data)) throw new RuleError(damaged)
   const { channel, exportedAt } = file
   if ((channel !== 'test' && channel !== 'production') || !Number.isInteger(exportedAt)) throw new RuleError(damaged)

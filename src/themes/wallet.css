@@ -21,7 +21,7 @@
 
 [data-theme='wallet'] .hero { order: 1; margin: 0; }
 [data-theme='wallet'] .hero .total { padding: 30px 22px 18px; border-radius: 0; background: url('./images/wallet/pocket.svg') center / 100% 100% no-repeat; }
-[data-theme='wallet'] .hero .total:has(.other-totals) { padding-top: 56px; } /* 让开右上角的「添加账户」 */
+[data-theme='wallet'] .hero .total:has(.other-totals) { padding-top: 64px; } /* 让开右上角的「添加账户」 */
 [data-theme='wallet'] .add-item { position: absolute; z-index: 1; right: 18px; bottom: -84px; }
 [data-theme='wallet'] .card-add { padding: 0 14px 0 10px; border-radius: 22px; background: rgb(255 255 255 / 0.16); color: #fff; }
 

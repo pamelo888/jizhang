@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { explainError, writeStage } from '../actions/core'
+import { t } from '../i18n/t'
 
 interface Toast {
   text: string
@@ -60,9 +61,11 @@ export function useAction({ mayBeSlow = false } = {}) {
     setBusy(true)
     setError(null)
     const timers = mayBeSlow ? [] : [
-      setTimeout(() => toast({ text: '正在保存，请稍等…' }), SLOW_MS),
+      setTimeout(() => toast({ text: t('正在保存，请稍等…') }), SLOW_MS),
       setTimeout(() => setError(
-        `等了 ${STUCK_MS / 1000} 秒还没存好，正在再试，先不要关掉。请截图告诉开发的人（版本 ${__APP_VERSION__}，停在「${writeStage()}」，${navigator.onLine ? '有' : '没有'}网络）`,
+        t('等了 {seconds} 秒还没存好，正在再试，先不要关掉。请截图告诉开发的人（版本 {version}，停在「{stage}」，{network}）', {
+          seconds: STUCK_MS / 1000, version: __APP_VERSION__, stage: writeStage(), network: navigator.onLine ? t('有网络') : t('没有网络'),
+        }),
       ), STUCK_MS),
     ]
     try {

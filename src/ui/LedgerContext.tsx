@@ -6,6 +6,9 @@ import { CURRENCIES, sortCurrencies, type Currency } from '../domain/currency'
 import { accountBalances } from '../domain/ledger'
 import { formatAmount, formatMoney } from '../domain/money'
 import { useToday } from './useToday'
+import { categoryName } from '../i18n/categoryName'
+import { settleLanguage, useLanguage } from '../i18n/language'
+import { t } from '../i18n/t'
 
 export interface Ledger {
   /** 日期一变，用到账本的画面都会重新计算「今天」「本月」和预算周期。 */
@@ -13,6 +16,7 @@ export interface Ledger {
   accounts: Account[]
   activeAccounts: Account[]
   accountById: Map<string, Account>
+  /** 预设分类的名字已经换成界面语言。 */
   categories: Category[]
   categoryById: Map<string, Category>
   /** 不含回收站。 */
@@ -72,6 +76,7 @@ const watchVisibility = (changed: () => void) => {
 /** 提供整本账，数据一变（包括其他标签页改的）就自动更新。 */
 export function LedgerProvider({ children }: { children: ReactNode }) {
   const today = useToday()
+  const language = useLanguage()
   const visible = useSyncExternalStore(watchVisibility, isVisible)
   const latest = useRef<LoadedLedger | 'failed' | undefined>(undefined)
   const loaded = useLiveQuery(async () => {
@@ -79,7 +84,9 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     if (!visible && latest.current) return latest.current
     try {
       // 写入卡住时会重新连接账本，正在读的会中断，所以再读一次。
-      return await readLedger().catch(readLedger)
+      const ledger = await readLedger().catch(readLedger)
+      settleLanguage(ledger.accounts.length > 0)
+      return ledger
     } catch (error) {
       console.error(error)
       return 'failed' as const
@@ -89,7 +96,8 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
 
   const ledger = useMemo((): Ledger | null => {
     if (!loaded || loaded === 'failed') return null
-    const { accounts, categories, allTransactions, trips, people, settings } = loaded
+    const { accounts, allTransactions, trips, people, settings } = loaded
+    const categories = loaded.categories.map((c) => ({ ...c, name: categoryName(c) }))
     const { hideAmounts: hide, mainCurrency } = settings
     const money = (sen: number, currency: Currency) => {
       if (!hide) return formatMoney(sen, currency)
@@ -98,6 +106,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     const mainMoney = (sen: number) => money(sen, mainCurrency)
     return {
       ...loaded,
+      categories,
       today,
       activeAccounts: accounts.filter((a) => a.archivedAt === null),
       accountById: byId(accounts),
@@ -114,18 +123,18 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       amount: (sen, currency) => (currency === mainCurrency && !hide ? formatAmount(sen, currency) : money(sen, currency)),
       moneyList: (totals) => (totals.length === 0 ? mainMoney(0) : totals.map(([currency, sen]) => money(sen, currency)).join(' + ')),
     }
-  }, [loaded, today])
+  }, [loaded, today, language])
 
   if (loaded === 'failed') {
     return (
       <div className="blocked" role="alert">
-        <h1>打不开账本</h1>
-        <p>请先重新打开一次。还是不行的话，请确认没有使用无痕模式，并且手机还有空间。</p>
-        <button type="button" onClick={() => location.reload()}>重新打开</button>
+        <h1>{t('打不开账本')}</h1>
+        <p>{t('请先重新打开一次。还是不行的话，请确认没有使用无痕模式，并且手机还有空间。')}</p>
+        <button type="button" onClick={() => location.reload()}>{t('重新打开')}</button>
       </div>
     )
   }
-  if (!ledger) return <p className="opening" role="status">正在打开账本…</p>
+  if (!ledger) return <p className="opening" role="status">{t('正在打开账本…')}</p>
   return <LedgerContext value={ledger}>{children}</LedgerContext>
 }
 

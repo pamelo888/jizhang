@@ -7,6 +7,7 @@ import { describe } from '../ui/describe'
 import { useLedger } from '../ui/LedgerContext'
 import { PhotoThumb } from '../ui/photos'
 import { dayLabel } from '../ui/text'
+import { t } from '../i18n/t'
 
 const PAGE_SIZE = 60
 
@@ -25,13 +26,13 @@ export function AlbumPage() {
   for (const tx of shown.slice(0, limit)) days.set(tx.date, [...(days.get(tx.date) ?? []), tx])
 
   return (
-    <Page title="美食相册" back="/records">
-      <div className="chips" role="group" aria-label="显示哪些照片">
-        <button type="button" aria-pressed={!all} onClick={() => setParams({}, { replace: true })}>只看吃</button>
-        <button type="button" aria-pressed={all} onClick={() => setParams({ show: 'all' }, { replace: true })}>全部照片</button>
+    <Page title={t('美食相册')} back="/records">
+      <div className="chips" role="group" aria-label={t('显示哪些照片')}>
+        <button type="button" aria-pressed={!all} onClick={() => setParams({}, { replace: true })}>{t('只看吃')}</button>
+        <button type="button" aria-pressed={all} onClick={() => setParams({ show: 'all' }, { replace: true })}>{t('全部照片')}</button>
       </div>
       {shown.length === 0 && (
-        <p className="empty">{all ? '还没有照片。' : '还没有吃的照片。'}<br />记支出时点「拍照」或「相册」就能加。</p>
+        <p className="empty">{all ? t('还没有照片。') : t('还没有吃的照片。')}<br />{t('记支出时点「拍照」或「相册」就能加。')}</p>
       )}
       {[...days].map(([date, items]) => (
         <section key={date} className="day">
@@ -52,7 +53,7 @@ export function AlbumPage() {
         </section>
       ))}
       {shown.length > limit && (
-        <button type="button" className="wide" onClick={() => setLimit(limit + PAGE_SIZE)}>显示更早的照片</button>
+        <button type="button" className="wide" onClick={() => setLimit(limit + PAGE_SIZE)}>{t('显示更早的照片')}</button>
       )}
     </Page>
   )

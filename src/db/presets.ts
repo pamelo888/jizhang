@@ -1,6 +1,7 @@
+import type { TextKey } from '../i18n/t'
 import type { Category, CategoryKind, Settings, SystemCategory } from './types'
 
-type Preset = [key: string, name: string, icon: string, color: string, systemKey?: SystemCategory]
+type Preset = [key: string, name: TextKey, icon: string, color: string, systemKey?: SystemCategory]
 
 const EXPENSE: Preset[] = [
   ['eat', '吃', '🍜', '#e07a3f', 'eat'],
@@ -19,6 +20,12 @@ const INCOME: Preset[] = [
   ['bonus', '奖金', '🎁', '#c08a1e'],
   ['other', '其他', '📦', '#7d8791'],
 ]
+
+/** 预设分类的编号和中文名字。账本里永远存中文名字，画面上才翻译。 */
+export const PRESET_NAMES = new Map<string, TextKey>([
+  ...EXPENSE.map(([key, name]): [string, TextKey] => [`expense-${key}`, name]),
+  ...INCOME.map(([key, name]): [string, TextKey] => [`income-${key}`, name]),
+])
 
 export function presetCategories(now: number): Category[] {
   const build = (kind: CategoryKind, presets: Preset[], offset: number): Category[] =>

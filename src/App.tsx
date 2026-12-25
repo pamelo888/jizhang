@@ -36,14 +36,25 @@ import { LedgerProvider, useLedger } from './ui/LedgerContext'
 import { sweepUnusedPhotos } from './photos/photos'
 import { keepStorage } from './ui/files'
 import { ToastProvider } from './ui/Toast'
+import { useLanguage } from './i18n/language'
+import { t } from './i18n/t'
+
+/** 网页本来的标题。 */
+const CHINESE_TITLE = document.title
 
 export function App() {
+  // 换语言时整个画面重画，正在填的内容不会丢。
+  const language = useLanguage()
+  useEffect(() => {
+    document.documentElement.lang = language === 'en' ? 'en' : 'zh-CN'
+    document.title = language === 'zh' ? CHINESE_TITLE : channel === 'test' ? t('记账 测试版') : t('记账')
+  }, [language])
   useEffect(() => {
     purgeExpired(db).then(() => sweepUnusedPhotos(db)).catch(console.error)
   }, [])
   return (
     <>
-      {channel === 'test' && <p className="test-banner">测试版 · 请不要记真账</p>}
+      {channel === 'test' && <p className="test-banner">{t('测试版 · 请不要记真账')}</p>}
       <UpdateNotice />
       <ErrorBoundary>
         <LedgerProvider>

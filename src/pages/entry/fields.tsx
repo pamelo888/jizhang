@@ -6,7 +6,8 @@ import { accountBalances, lastAdjustmentDate } from '../../domain/ledger'
 import { formatSen } from '../../domain/money'
 import { AccountMark } from '../../themes/art'
 import { useLedger, type Ledger } from '../../ui/LedgerContext'
-import { dayLabel } from '../../ui/text'
+import { dayInText } from '../../ui/text'
+import { t } from '../../i18n/t'
 
 /** 各种表单共有的内容。切换支出、收入、转账时保留。 */
 export interface Draft {
@@ -62,12 +63,12 @@ export function AccountChips({ legend, accounts, value, onChange, extra }: {
 export function DateNote({ draft, change, min }: DraftState & { min?: string }) {
   return (
     <div className="date-note">
-      <label className="field">日期
+      <label className="field">{t('日期')}
         <input type="date" value={draft.date} min={min} max={todayInMalaysia()}
           onChange={(event) => change({ date: event.target.value })} />
       </label>
-      <label className="field">备注
-        <input value={draft.note} maxLength={200} placeholder="选填"
+      <label className="field">{t('备注')}
+        <input value={draft.note} maxLength={200} placeholder={t('选填')}
           onChange={(event) => change({ note: event.target.value })} />
       </label>
     </div>
@@ -98,7 +99,7 @@ export function CounterField({ label, currency, value, onChange }: {
   onChange: (text: string) => void
 }) {
   return (
-    <label className="field">{label}（{CURRENCIES[currency].symbol}）
+    <label className="field">{label}{t('（{symbol}）', { symbol: CURRENCIES[currency].symbol })}
       <input inputMode="decimal" autoComplete="off" placeholder="0.00" value={value} onChange={(event) => onChange(event.target.value)} />
     </label>
   )
@@ -124,7 +125,7 @@ export function balanceNotices(ledger: Ledger, id: string, date: string, account
     const account = ledger.accountById.get(accountId)
     if (!account) continue
     if (date < account.openingDate) {
-      notices.push(`「${account.name}」从${dayLabel(account.openingDate)}开始记。这笔更早，所以它的余额不变，支出和收入仍会进统计。`)
+      notices.push(t('「{account}」从{date}开始记。这笔更早，所以它的余额不变，支出和收入仍会进统计。', { account: account.name, date: dayInText(account.openingDate) }))
       continue
     }
     if (!after) continue
@@ -132,10 +133,10 @@ export function balanceNotices(ledger: Ledger, id: string, date: string, account
     if (balance === ledger.balances.get(accountId)) continue
     const adjusted = lastAdjustmentDate(others, accountId)
     if (adjusted !== null && date <= adjusted) {
-      notices.push(`「${account.name}」在${dayLabel(adjusted)}对过账。如果这笔发生在对账之前，当时可能已经算进去了。保存后余额会变成 ${ledger.money(balance, account.currency)}，不对的话请再对一次账。`)
+      notices.push(t('「{account}」在{date}对过账。如果这笔发生在对账之前，当时可能已经算进去了。保存后余额会变成 {amount}，不对的话请再对一次账。', { account: account.name, date: dayInText(adjusted), amount: ledger.money(balance, account.currency) }))
     }
     if (balance < 0 && balance < ledger.balances.get(accountId)!) {
-      notices.push(`余额不够，保存后「${account.name}」会变成 ${ledger.money(balance, account.currency)}。仍然可以保存。`)
+      notices.push(t('余额不够，保存后「{account}」会变成 {amount}。仍然可以保存。', { account: account.name, amount: ledger.money(balance, account.currency) }))
     }
   }
   return notices

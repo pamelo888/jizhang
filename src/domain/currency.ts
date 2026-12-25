@@ -1,10 +1,12 @@
-/** 支持的货币。各算各的，不换算，也不相加。代码会存进账本，发布后不能改。 */
+import { t } from '../i18n/t'
+
+/** 支持的货币，名称跟着界面语言。各算各的，不换算，也不相加。代码会存进账本，发布后不能改。 */
 export const CURRENCIES = {
-  MYR: { symbol: 'RM', name: '马币', label: 'RM 马币' },
-  TWD: { symbol: 'NT$', name: '台币', label: 'NT$ 台币' },
-  CNY: { symbol: '¥', name: '人民币', label: '¥ 人民币' },
-  SGD: { symbol: 'S$', name: '新币', label: 'S$ 新币' },
-} as const
+  MYR: { symbol: 'RM', get name() { return t('马币') }, get label() { return `RM ${t('马币')}` } },
+  TWD: { symbol: 'NT$', get name() { return t('台币') }, get label() { return `NT$ ${t('台币')}` } },
+  CNY: { symbol: '¥', get name() { return t('人民币') }, get label() { return `¥ ${t('人民币')}` } },
+  SGD: { symbol: 'S$', get name() { return t('新币') }, get label() { return `S$ ${t('新币')}` } },
+}
 
 export type Currency = keyof typeof CURRENCIES
 

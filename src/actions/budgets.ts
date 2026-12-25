@@ -4,6 +4,7 @@ import { baseAt, newCycleStart, periodAt, type CycleRule, type Scope } from '../
 import { todayInMalaysia } from '../domain/date'
 import { MAX_AMOUNT_SEN } from '../domain/money'
 import { ledgerWrite, rule } from './core'
+import { t } from '../i18n/t'
 
 const mainCurrencyOf = async (db: LedgerDB) => (await db.settings.get('main'))!.mainCurrency
 
@@ -21,8 +22,8 @@ async function putBase(db: LedgerDB, currency: Currency, scope: Scope, effective
 export function setBudget(db: LedgerDB, scope: Scope, cycle: CycleRule, baseSen: number, now = Date.now()): Promise<void> {
   return ledgerWrite(db, now, async () => {
     const { kind, startDay } = cycle
-    rule(Number.isInteger(startDay) && startDay >= 1 && startDay <= (kind === 'week' ? 7 : 28), '请选择从哪天开始')
-    rule(Number.isInteger(baseSen) && baseSen > 0 && baseSen <= MAX_AMOUNT_SEN, '额度格式不对')
+    rule(Number.isInteger(startDay) && startDay >= 1 && startDay <= (kind === 'week' ? 7 : 28), t('请选择从哪天开始'))
+    rule(Number.isInteger(baseSen) && baseSen > 0 && baseSen <= MAX_AMOUNT_SEN, t('额度格式不对'))
     const today = todayInMalaysia(now)
     const currency = await mainCurrencyOf(db)
     const cycles = await readCycles(db, currency)

@@ -12,6 +12,7 @@ import { IncomeExpenseForm } from './IncomeExpenseForm'
 import { RefundForm } from './RefundForm'
 import { RepayForm } from './RepayForm'
 import { TransferForm } from './TransferForm'
+import { rich, t } from '../../i18n/t'
 
 const TABS = [['expense', '支出'], ['income', '收入'], ['transfer', '转账'], ['debt', '欠款']] as const
 
@@ -22,15 +23,15 @@ export function NewRecordPage() {
   const openDebts = debtsOf(transactions, todayInMalaysia()).filter((d) => d.leftSen > 0).length
   const state = useDraft()
   const heading = (
-    <div className="tabs" role="tablist" aria-label="类型">
+    <div className="tabs" role="tablist" aria-label={t('类型')}>
       {TABS.map(([value, label]) => (
-        <button key={value} type="button" role="tab" aria-selected={type === value} onClick={() => setType(value)}>{label}</button>
+        <button key={value} type="button" role="tab" aria-selected={type === value} onClick={() => setType(value)}>{t(label)}</button>
       ))}
     </div>
   )
   return (
     <>
-      {openDebts > 0 && <Link className="debt-hint" to="/debts">有 {openDebts} 笔欠款未结清</Link>}
+      {openDebts > 0 && <Link className="debt-hint" to="/debts">{t('有 {count} 笔欠款未结清', { count: openDebts })}</Link>}
       {type === 'transfer' ? <TransferForm heading={heading} state={state} />
         : type === 'debt' ? <DebtForm heading={heading} state={state} />
           : <IncomeExpenseForm key={type} type={type} heading={heading} state={state} />}
@@ -50,17 +51,17 @@ export function EditRecordPage() {
     case 'income':
       return (
         <IncomeExpenseForm type={tx.type} editing={tx} state={state}
-          heading={<h1>修改{tx.type === 'income' ? '收入' : '支出'}</h1>} />
+          heading={<h1>{t(tx.type === 'income' ? '修改收入' : '修改支出')}</h1>} />
       )
     case 'transfer':
-      return <TransferForm editing={tx} state={state} heading={<h1>修改转账</h1>} />
+      return <TransferForm editing={tx} state={state} heading={<h1>{t('修改转账')}</h1>} />
     case 'refund':
-      return <RefundForm expenseId={tx.originalTransactionId!} editing={tx} state={state} heading={<h1>修改退款</h1>} />
+      return <RefundForm expenseId={tx.originalTransactionId!} editing={tx} state={state} heading={<h1>{t('修改退款')}</h1>} />
     case 'lend':
     case 'borrow':
-      return <DebtForm editing={tx} state={state} heading={<h1>修改欠款</h1>} />
+      return <DebtForm editing={tx} state={state} heading={<h1>{t('修改欠款')}</h1>} />
     case 'repay':
-      return <RepayForm debtId={tx.originalTransactionId!} editing={tx} state={state} heading={<h1>修改还款</h1>} />
+      return <RepayForm debtId={tx.originalTransactionId!} editing={tx} state={state} heading={<h1>{t('修改还款')}</h1>} />
     default:
       return <Missing />
   }
@@ -75,12 +76,14 @@ export function NewRefundPage() {
   if (!activeAccounts.some((a) => a.currency === original.currency)) {
     const { name } = CURRENCIES[original.currency]
     return (
-      <Page title="记退款" back={`/records/${original.id}`}>
-        <p className="empty">还没有{name}账户可以收这笔退款。<Link to="/accounts/new">先添加一个</Link>，或把原来的支出金额改小。</p>
+      <Page title={t('记退款')} back={`/records/${original.id}`}>
+        <p className="empty">{rich('还没有{currency}账户可以收这笔退款。{add}，或把原来的支出金额改小。', {
+            currency: name, add: <Link to="/accounts/new">{t('先添加一个')}</Link>,
+          })}</p>
       </Page>
     )
   }
-  return <RefundForm expenseId={original.id} state={state} heading={<h1>记退款</h1>} />
+  return <RefundForm expenseId={original.id} state={state} heading={<h1>{t('记退款')}</h1>} />
 }
 
 export function NewRepayPage() {
@@ -92,7 +95,7 @@ export function NewRepayPage() {
   const sameCurrency = debt && accountById.get(defaultAccountIn(ledger, debt.currency))!.currency === debt.currency
   const state = useDraft(undefined, sameCurrency ? debt.amountSen - sumSettled(repaysOf(transactions, debt.id)) : undefined)
   if (!debt) return <Missing />
-  return <RepayForm debtId={debt.id} state={state} heading={<h1>记还款</h1>} />
+  return <RepayForm debtId={debt.id} state={state} heading={<h1>{t('记还款')}</h1>} />
 }
 
-const Missing = () => <Page title="记录" back="/records"><p className="empty">这笔记录不能修改，或已经不在了。</p></Page>
+const Missing = () => <Page title={t('记录')} back="/records"><p className="empty">{t('这笔记录不能修改，或已经不在了。')}</p></Page>

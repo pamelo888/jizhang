@@ -11,13 +11,14 @@ import { parseAmount } from '../domain/money'
 import { cycleLabel, mainBudgets, scopeName, weekdayLabel } from '../ui/budget'
 import { useLedger } from '../ui/LedgerContext'
 import { useGoBack } from '../ui/navigation'
-import { dayLabel, MONEY_ERRORS } from '../ui/text'
+import { dayInText, moneyError, shortWeekday } from '../ui/text'
 import { useAction, useToast } from '../ui/Toast'
 import { plainAmount } from './entry/fields'
+import { t } from '../i18n/t'
 
 export function BudgetEditPage() {
   const { scope } = useParams()
-  if (scope !== 'eat' && scope !== 'play') return <Page title="预算" back="/budget"><p className="empty">没有这个预算。</p></Page>
+  if (scope !== 'eat' && scope !== 'play') return <Page title={t('预算')} back="/budget"><p className="empty">{t('没有这个预算。')}</p></Page>
   return <BudgetForm key={scope} scope={scope} />
 }
 
@@ -59,68 +60,68 @@ function BudgetForm({ scope }: { scope: Scope }) {
     event.preventDefault()
     const saved = await run(async () => {
       const amount = parseAmount(text)
-      rule(amount.ok, amount.ok ? '' : MONEY_ERRORS[amount.error])
+      rule(amount.ok, amount.ok ? '' : moneyError(amount.error))
       await setBudget(db, scope, cycle, amount.sen)
     })
     if (!saved) return
-    toast({ text: start > today ? `${name}的预算从${dayLabel(start)}起使用新周期` : `${name}的预算已设好` })
+    toast({ text: start > today ? t('{name}的预算从{date}起使用新周期', { name, date: dayInText(start) }) : t('{name}的预算已设好', { name }) })
     goBack()
   }
   const close = async () => {
     if (!await run(() => closeBudget(db, scope))) return
-    toast({ text: `${name}的预算已关闭` })
+    toast({ text: t('{name}的预算已关闭', { name }) })
     goBack()
   }
 
   const note = start > today
-    ? `新周期从${dayLabel(start)}开始，在那之前照旧，也可以取消。结转从 0 开始，没花完的和超支的都不带过去。${waiting ? '之前安排的更换会被取代。' : ''}`
-    : isSame && isOpen ? `从${dayLabel(start)}开始的这一期起生效，之前的不变。${waiting ? '已经安排好的更换不受影响。' : ''}`
-      : isOpen ? '新周期从今天开始。结转从 0 开始，没花完的和超支的都不带过去。'
-        : `${cycleLabel(cycle)}。这一期从${dayLabel(start)}算起${start < today ? '，那天以来的支出也会算进去' : ''}。`
+    ? t('新周期从{date}开始，在那之前照旧，也可以取消。结转从 0 开始，没花完的和超支的都不带过去。', { date: dayInText(start) }) + (waiting ? t('@space') + t('之前安排的更换会被取代。') : '')
+    : isSame && isOpen ? t('从{date}开始的这一期起生效，之前的不变。', { date: dayInText(start) }) + (waiting ? t('@space') + t('已经安排好的更换不受影响。') : '')
+      : isOpen ? t('新周期从今天开始。结转从 0 开始，没花完的和超支的都不带过去。')
+        : t(start < today ? '{cycle}。这一期从{date}算起，那天以来的支出也会算进去。' : '{cycle}。这一期从{date}算起。', { cycle: cycleLabel(cycle), date: dayInText(start) })
 
   return (
-    <Page title={`${isOpen ? '修改' : '设置'}${name}的预算`} back="/budget">
+    <Page title={t(isOpen ? '修改{name}的预算' : '设置{name}的预算', { name })} back="/budget">
       <form className="form" onSubmit={(event) => void submit(event)}>
         <fieldset>
-          <legend>多久算一次</legend>
+          <legend>{t('多久算一次')}</legend>
           <div className="chips">
-            <button type="button" aria-pressed={kind === 'week'} onClick={() => chooseKind('week')}>每周</button>
-            <button type="button" aria-pressed={kind === 'month'} onClick={() => chooseKind('month')}>每月</button>
+            <button type="button" aria-pressed={kind === 'week'} onClick={() => chooseKind('week')}>{t('每周')}</button>
+            <button type="button" aria-pressed={kind === 'month'} onClick={() => chooseKind('month')}>{t('每月')}</button>
           </div>
         </fieldset>
         {kind === 'week' ? (
           <fieldset>
-            <legend>从星期几开始，例如拿零花钱那天</legend>
+            <legend>{t('从星期几开始，例如拿零花钱那天')}</legend>
             <div className="chips">
               {[1, 2, 3, 4, 5, 6, 7].map((day) => (
                 <button key={day} type="button" aria-label={weekdayLabel(day)} aria-pressed={day === weekday}
-                  onClick={() => { setWeekday(day); setError(null) }}>{weekdayLabel(day).slice(2)}</button>
+                  onClick={() => { setWeekday(day); setError(null) }}>{shortWeekday(day)}</button>
               ))}
             </div>
           </fieldset>
         ) : (
-          <label className="field">从几号开始
+          <label className="field">{t('从几号开始')}
             <select value={monthDay} onChange={(event) => { setMonthDay(Number(event.target.value)); setError(null) }}>
-              {Array.from({ length: 28 }, (_, i) => <option key={i} value={i + 1}>{i + 1} 号</option>)}
+              {Array.from({ length: 28 }, (_, i) => <option key={i} value={i + 1}>{t('{day} 号', { day: i + 1 })}</option>)}
             </select>
           </label>
         )}
-        <label className="field">{kind === 'week' ? '每周' : '每月'}的额度（{CURRENCIES[ledger.mainCurrency].symbol}）
+        <label className="field">{t(kind === 'week' ? '每周的额度（{symbol}）' : '每月的额度（{symbol}）', { symbol: CURRENCIES[ledger.mainCurrency].symbol })}
           <input inputMode="decimal" autoComplete="off" value={text}
             onChange={(event) => { setText(event.target.value); setError(null) }} />
         </label>
         <p className="hint-box" role="note">{note}</p>
         <FormError text={error} />
-        <button type="submit" className="primary wide" disabled={busy}>保存</button>
+        <button type="submit" className="primary wide" disabled={busy}>{t('保存')}</button>
         {isOpen && (closing ? (
           <div className="hint-box backup-reminder">
-            <p>从这一期起不再提醒，记录和统计不变。以后再开启时，结转从 0 开始。</p>
+            <p>{t('从这一期起不再提醒，记录和统计不变。以后再开启时，结转从 0 开始。')}</p>
             <div className="button-row">
-              <button type="button" className="button-danger" disabled={busy} onClick={() => void close()}>确认关闭</button>
-              <button type="button" onClick={() => setClosing(false)}>取消</button>
+              <button type="button" className="button-danger" disabled={busy} onClick={() => void close()}>{t('确认关闭')}</button>
+              <button type="button" onClick={() => setClosing(false)}>{t('取消')}</button>
             </div>
           </div>
-        ) : <button type="button" className="plain" onClick={() => setClosing(true)}>关闭这个预算</button>)}
+        ) : <button type="button" className="plain" onClick={() => setClosing(true)}>{t('关闭这个预算')}</button>)}
       </form>
     </Page>
   )

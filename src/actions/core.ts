@@ -1,5 +1,6 @@
 import type { Transaction as DexieTransaction } from 'dexie'
 import type { LedgerDB } from '../db/db'
+import { t, type TextKey } from '../i18n/t'
 
 /** 违反记账规则。message 直接显示给用户。 */
 export class RuleError extends Error {
@@ -14,9 +15,9 @@ export function rule(condition: unknown, message: string): asserts condition {
 export const WRITE_TIMEOUT_MS = { first: 4_000, second: 8_000, abort: 2_000 }
 
 /** 写入停在哪一步，卡住时给开发的人看。 */
-type WriteStage = '打开账本' | '等待账本' | '写入' | '完成写入' | '取消写入'
+type WriteStage = Extract<TextKey, '打开账本' | '等待账本' | '写入' | '完成写入' | '取消写入'>
 let stage: WriteStage = '打开账本'
-export const writeStage = () => stage
+export const writeStage = () => t(stage)
 
 /**
  * 所有会改动账本的操作都经过这里：要么全部成功，要么全部不写入。
@@ -29,7 +30,7 @@ export async function ledgerWrite<T>(db: LedgerDB, now: number, work: () => Prom
   db.close({ disableAutoOpen: false })
   const second = await tryWrite(db, now, work, WRITE_TIMEOUT_MS.second)
   if (second.done) return second.result
-  throw new RuleError(`没有存进去（停在「${second.stuckAt}」）。请先截图，再把 App 完全关掉、重新打开后重记`)
+  throw new RuleError(t('没有存进去（停在「{stage}」）。请先截图，再把 App 完全关掉、重新打开后重记', { stage: t(second.stuckAt) }))
 }
 
 type Attempt<T> = { done: true; result: T } | { done: false; stuckAt: WriteStage }
@@ -70,15 +71,15 @@ async function tryWrite<T>(db: LedgerDB, now: number, work: () => Promise<T>, ti
     wait(WRITE_TIMEOUT_MS.abort).then((): Attempt<T> | null => (transaction ? null : { done: false, stuckAt })),
   ])
   if (settled) return settled
-  throw new RuleError(`不确定有没有存进去（停在「${stuckAt}」）。请先截图，再把 App 完全关掉、重新打开，看看有没有这笔`)
+  throw new RuleError(t('不确定有没有存进去（停在「{stage}」）。请先截图，再把 App 完全关掉、重新打开，看看有没有这笔', { stage: t(stuckAt) }))
 }
 
 const wait = (ms: number) => new Promise<null>((resolve) => { setTimeout(() => resolve(null), ms) })
 
 export function cleanName(name: string, what: string): string {
   const trimmed = name.trim()
-  rule(trimmed !== '', `请填写${what}名称`)
-  rule([...trimmed].length <= 20, `${what}名称最多 20 个字`)
+  rule(trimmed !== '', t('请填写{what}名称', { what }))
+  rule([...trimmed].length <= 20, t('{what}名称最多 20 个字', { what }))
   return trimmed
 }
 
@@ -86,7 +87,7 @@ export function cleanName(name: string, what: string): string {
 export function explainError(error: unknown): string {
   if (error instanceof RuleError) return error.message
   const text = error instanceof Error ? `${error.name} ${error.message}` : ''
-  if (/quota/i.test(text)) return '手机空间不足，没有保存。请清出一些空间再试；有加照片的话，也可以先拿掉照片'
+  if (/quota/i.test(text)) return t('手机空间不足，没有保存。请清出一些空间再试；有加照片的话，也可以先拿掉照片')
   console.error(error)
-  return '没有保存成功，请再试一次'
+  return t('没有保存成功，请再试一次')
 }

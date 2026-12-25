@@ -1,5 +1,6 @@
 import { RuleError } from '../actions/core'
 import type { LedgerDB } from '../db/db'
+import { t } from '../i18n/t'
 
 export const MAX_PHOTOS = 3
 /** 恢复备份后，用不到的照片先留 30 天，万一又要恢复回来。 */
@@ -94,7 +95,7 @@ export async function importPhotos(
     } catch (error) {
       if (error instanceof Error && /quota/i.test(`${error.name} ${error.message}`)) throw error
       console.error(error)
-      throw new RuleError('这个压缩包打不开，可能没有下载完整')
+      throw new RuleError(t('这个压缩包打不开，可能没有下载完整'))
     } finally {
       await reader.close()
     }

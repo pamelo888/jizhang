@@ -44,21 +44,36 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 export const useToast = () => useContext(ToastContext)
 
-/** 执行一次写入：期间 busy 为真，出错时返回说明并保留画面上的内容。 */
-export function useAction() {
+const SLOW_MS = 2_000
+const STUCK_MS = 8_000
+
+/**
+ * 执行一次写入：期间 busy 为真，出错时返回说明并保留画面上的内容。
+ * 存进手机通常一瞬间就好，太久就要说出来，不能让人以为没按到。`mayBeSlow` 用在上传和处理文件，画面上另有说明。
+ */
+export function useAction({ mayBeSlow = false } = {}) {
+  const toast = useToast()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const run = async (work: () => Promise<void>): Promise<boolean> => {
     if (busy) return false
     setBusy(true)
     setError(null)
+    const timers = mayBeSlow ? [] : [
+      setTimeout(() => toast({ text: '正在保存，请稍等…' }), SLOW_MS),
+      setTimeout(() => setError(
+        `等了 ${STUCK_MS / 1000} 秒还没存好。先不要关掉；如果一直这样，请截图告诉开发的人（版本 ${__APP_VERSION__}，${navigator.onLine ? '有' : '没有'}网络）`,
+      ), STUCK_MS),
+    ]
     try {
       await work()
+      setError(null)
       return true
     } catch (cause) {
       setError(explainError(cause))
       return false
     } finally {
+      timers.forEach(clearTimeout)
       setBusy(false)
     }
   }

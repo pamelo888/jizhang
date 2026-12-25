@@ -24,7 +24,7 @@ export function DrivePage() {
 
 function Connect() {
   const [code, setCode] = useState('')
-  const { busy, error, run } = useAction()
+  const { busy, error, run } = useAction({ mayBeSlow: true })
   const toast = useToast()
 
   const submit = (event: FormEvent) => {
@@ -56,7 +56,7 @@ function Connect() {
 
 function Connected({ drive }: { drive: DriveLink }) {
   const { settings, accounts } = useLedger()
-  const { busy, error, setError, run } = useAction()
+  const { busy, error, setError, run } = useAction({ mayBeSlow: true })
   const [leaving, setLeaving] = useState(false)
   const toast = useToast()
   const photosLeft = useLiveQuery(() => countPhotosToUpload(db, drive), [drive.ledgerId]) ?? 0

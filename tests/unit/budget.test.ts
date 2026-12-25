@@ -42,7 +42,7 @@ const data = async () => {
   return {
     transactions: all, transactionById: new Map(all.map((t) => [t.id, t])),
     categoryById: new Map((await db.categories.toArray()).map((c) => [c.id, c])),
-    budgets: await db.budgets.toArray(), budgetCycles: await db.budgetCycles.toArray(),
+    budgets: await db.budgets.toArray(), budgetCycles: await db.budgetCycles.toArray(), mainCurrency: 'MYR' as const,
   }
 }
 /** 每期：[开始日, 基础, 结转, 上限, 已用, 剩余]，单位 RM。 */
@@ -66,7 +66,7 @@ it('算例一：每笔最多占一个预算；开关不影响余额和统计', a
   }
   const totals = async () => [
     accountBalances(await db.accounts.toArray(), await db.transactions.toArray()).get('tng'),
-    monthSummary(await db.transactions.toArray(), '2027-01').expenseSen,
+    monthSummary(await db.transactions.toArray(), '2027-01', 'MYR').expenseSen,
   ]
   expect(await used()).toEqual([1200, 11000])
   const before = await totals()
@@ -245,7 +245,7 @@ describe('旧版共用一个周期的账本', () => {
       ['c1-eat', 'eat', 'week', 1, MONDAY], ['c1-play', 'play', 'week', 1, MONDAY],
       ['c2-eat', 'eat', 'month', 28, '2027-01-28'], ['c2-play', 'play', 'month', 28, '2027-01-28'],
     ])
-    expect(await target.budgets.orderBy('id').toArray()).toEqual(both)
+    expect(await target.budgets.orderBy('id').toArray()).toEqual(both.map((b) => ({ ...b, currency: 'MYR' })))
   }
 
   it.each([['两个都设了', both, 4], ['只设了吃', onlyEat, 2]] as const)('打开后各有一份，额度和记录不变：%s', async (_, budgets, count) => {
@@ -289,7 +289,7 @@ it('第 3 版格式的备份永远能恢复', async () => {
 })
 
 it('备份里的周期不合理时拒绝恢复', async () => {
-  await db.budgetCycles.add({ id: 'c', scope: 'eat', kind: 'week', startDay: 8, effectiveFrom: MONDAY })
+  await db.budgetCycles.add({ id: 'c', currency: 'MYR', scope: 'eat', kind: 'week', startDay: 8, effectiveFrom: MONDAY })
   await expect(createBackup(db, 'test', at(MONDAY)).then((backup) => readBackup(backup.text))).rejects.toThrow('损坏')
 })
 

@@ -5,9 +5,10 @@ import { rule } from '../actions/core'
 import { FormError, Page } from '../components/Page'
 import { db } from '../db/db'
 import { baseAt, newCycleStart, periodAt, weekdayOf, type CycleRule, type Scope } from '../domain/budget'
+import { CURRENCIES } from '../domain/currency'
 import { todayInMalaysia } from '../domain/date'
 import { parseAmount } from '../domain/money'
-import { cycleLabel, scopeName, weekdayLabel } from '../ui/budget'
+import { cycleLabel, mainBudgets, scopeName, weekdayLabel } from '../ui/budget'
 import { useLedger } from '../ui/LedgerContext'
 import { useGoBack } from '../ui/navigation'
 import { dayLabel, MONEY_ERRORS } from '../ui/text'
@@ -23,7 +24,7 @@ export function BudgetEditPage() {
 /** 一个预算的周期和额度，和另一个互不影响。 */
 function BudgetForm({ scope }: { scope: Scope }) {
   const ledger = useLedger()
-  const { budgets, budgetCycles } = ledger
+  const { budgets, budgetCycles } = mainBudgets(ledger)
   const name = scopeName(ledger, scope)
   const today = todayInMalaysia()
   const period = periodAt(budgetCycles, scope, today)
@@ -104,7 +105,7 @@ function BudgetForm({ scope }: { scope: Scope }) {
             </select>
           </label>
         )}
-        <label className="field">{kind === 'week' ? '每周' : '每月'}的额度（RM）
+        <label className="field">{kind === 'week' ? '每周' : '每月'}的额度（{CURRENCIES[ledger.mainCurrency].symbol}）
           <input inputMode="decimal" autoComplete="off" value={text}
             onChange={(event) => { setText(event.target.value); setError(null) }} />
         </label>

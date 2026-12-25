@@ -8,6 +8,7 @@ import { accountBalances, disposableTotal } from '../domain/ledger'
 import { useLedger } from '../ui/LedgerContext'
 import { dayLabel } from '../ui/text'
 import { useAction, useToast } from '../ui/Toast'
+import { sortCurrencies, type Currency } from '../domain/currency'
 import { FormError } from './Page'
 
 const countRecords = (transactions: { deletedAt: number | null }[]) =>
@@ -15,7 +16,7 @@ const countRecords = (transactions: { deletedAt: number | null }[]) =>
 
 /** 选文件 → 检查并显示摘要 → 确认覆盖。 */
 export function RestoreBackup({ onExportFirst, onDone }: { onExportFirst?: () => void; onDone: () => void }) {
-  const { accounts, transactions, rm } = useLedger()
+  const { accounts, transactions, moneyList } = useLedger()
   const [backup, setBackup] = useState<Backup | null>(null)
   const { busy, error, run } = useAction({ mayBeSlow: true })
   const toast = useToast()
@@ -52,14 +53,17 @@ export function RestoreBackup({ onExportFirst, onDone }: { onExportFirst?: () =>
   }
 
   const { data, exportedAt } = backup
-  const total = disposableTotal(data.accounts, accountBalances(data.accounts, data.transactions))
+  const balances = accountBalances(data.accounts, data.transactions)
+  const { mainCurrency } = data.settings
+  const totals = sortCurrencies([mainCurrency, ...data.accounts.map((a) => a.currency)], mainCurrency)
+    .map((currency): [Currency, number] => [currency, disposableTotal(data.accounts, balances, currency)])
   return (
     <div className="restore-summary">
       <dl className="status-list">
         <div><dt>备份日期</dt><dd>{dayLabel(todayInMalaysia(exportedAt))}</dd></div>
         <div><dt>账户</dt><dd>{data.accounts.length} 个</dd></div>
         <div><dt>记录</dt><dd>{countRecords(data.transactions)} 笔</dd></div>
-        <div><dt>可支配总额</dt><dd>{rm(total)}</dd></div>
+        <div><dt>可支配总额</dt><dd>{moneyList(totals)}</dd></div>
       </dl>
       {backup.channel !== channel && (
         <p className="hint-box" role="note">

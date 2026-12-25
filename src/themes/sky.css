@@ -6,6 +6,8 @@
 [data-theme='sky'] .hero { margin-bottom: 154px; }
 [data-theme='sky'] .hero .total { padding: 6px 0 0; background: none; color: var(--ink); text-align: center; }
 [data-theme='sky'] .hero .muted { max-width: none; color: var(--ink); }
+[data-theme='sky'] .other-totals { max-width: none; }
+[data-theme='sky'] .other-totals, [data-theme='sky'] .other-totals li { justify-content: center; }
 [data-theme='sky'] .total-amount { font-weight: 500; line-height: 1.15; }
 [data-theme='sky'] .cards { column-gap: 24px; row-gap: 0; margin: 0 4px; padding: 10px 20px 4px; border-radius: 26px; background: var(--surface); box-shadow: 0 10px 28px rgb(50 42 110 / 0.18); grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
 [data-theme='sky'] .card:not(.card-add) { grid-template-columns: 1fr; padding: 4px 0; background: none; }

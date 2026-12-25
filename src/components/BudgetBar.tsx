@@ -6,7 +6,7 @@ import { useLedger } from '../ui/LedgerContext'
 
 /** 剩下的钱放大显示，进度按风格画成不同的图，下面用文字说明。`brief` 用在首页，地方小，不写上限。 */
 export function BudgetBar({ name, scope, budget, brief = false }: { name: string; scope: Scope; budget: BudgetPeriod; brief?: boolean }) {
-  const { rm, categories } = useLedger()
+  const { mainMoney: rm, categories } = useLedger()
   const { meter } = useTheme()
   const { limitSen, usedSen, leftSen, kind } = budget
   const level = budgetLevel(budget)

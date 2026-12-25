@@ -4,7 +4,7 @@ import { deleteTrip, renameTrip } from '../actions/trips'
 import { FormError, Page } from '../components/Page'
 import { db } from '../db/db'
 import type { Transaction, Trip } from '../db/types'
-import { summarize } from '../domain/ledger'
+import { expenseTotals } from '../domain/ledger'
 import { tripRecords } from '../domain/stats'
 import { useLedger } from '../ui/LedgerContext'
 import { useAction, useToast } from '../ui/Toast'
@@ -28,7 +28,7 @@ export function TripsPage() {
 }
 
 function TripRow({ trip, records }: { trip: Trip; records: Transaction[] }) {
-  const { rm } = useLedger()
+  const { mainCurrency, moneyList } = useLedger()
   const [mode, setMode] = useState<'view' | 'rename' | 'delete'>('view')
   const [name, setName] = useState(trip.name)
   const { busy, error, run } = useAction()
@@ -53,7 +53,7 @@ function TripRow({ trip, records }: { trip: Trip; records: Transaction[] }) {
         <>
           <p>
             <Link to={`/trips/${trip.id}`}>{trip.name}</Link>
-            <small>{records.filter((t) => t.type === 'expense').length} 笔支出，共 {rm(summarize(records).expenseSen)}</small>
+            <small>{records.filter((t) => t.type === 'expense').length} 笔支出，共 {moneyList(expenseTotals(records, mainCurrency))}</small>
           </p>
           {mode === 'delete' ? (
             <>

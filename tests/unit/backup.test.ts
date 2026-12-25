@@ -95,7 +95,7 @@ describe('拒绝有问题的文件', () => {
     await expect(readBackup('')).rejects.toThrow('打不开')
     await expect(readBackup(text.slice(0, -20))).rejects.toThrow('打不开')
     for (const other of ['null', '[]', '3', '{"app":"other","format":1}']) await expect(readBackup(other)).rejects.toThrow('不是记账')
-    await expect(readBackup(await change((f) => { f.format = 4 }))).rejects.toThrow('更新版本')
+    await expect(readBackup(await change((f) => { f.format = 5 }))).rejects.toThrow('更新版本')
     await expect(readBackup(await change((f) => { f.data.transactions[0].amountSen += 1 }))).rejects.toThrow('损坏')
     await expect(readBackup(await change((f) => { delete f.data }))).rejects.toThrow('损坏')
     await expect(readBackup(await change((f) => { f.exportedAt = null }))).rejects.toThrow('损坏')
@@ -141,12 +141,12 @@ it('提醒：超过 7 天没备份而且有改动', async () => {
 it('CSV：Excel 能读中文、不含回收站、退款跟随原分类、备注不会变成公式', async () => {
   const { data } = await readBackup(await exported())
   expect(createCsv(data)).toBe([
-    '\uFEFF日期,类型,金额,分类,账户,转入账户,出去玩,出行,朋友,备注',
-    '2027-01-10,支出,12.50,吃,TNG,,,,,',
-    `2027-01-10,支出,80.00,吃,现金,,是,槟城旅行,,"'=1+1, ""好料"""`,
-    '2027-01-10,退款,30.00,吃,TNG,,是,槟城旅行,,',
-    '2027-01-10,转账,10.00,,TNG,现金,,,,',
-    '2027-01-10,支出,0.50,手续费,TNG,,,,,',
+    '\uFEFF日期,类型,金额,货币,分类,账户,转入账户,出去玩,出行,朋友,备注,收到或抵掉的金额,收到或抵掉的货币',
+    '2027-01-10,支出,12.50,马币,吃,TNG,,,,,,,',
+    `2027-01-10,支出,80.00,马币,吃,现金,,是,槟城旅行,,"'=1+1, ""好料""",,`,
+    '2027-01-10,退款,30.00,马币,吃,TNG,,是,槟城旅行,,,,',
+    '2027-01-10,转账,10.00,马币,,TNG,现金,,,,,,',
+    '2027-01-10,支出,0.50,马币,手续费,TNG,,,,,,,',
     '',
   ].join('\r\n'))
 })

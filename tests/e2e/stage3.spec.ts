@@ -76,7 +76,7 @@ test('损坏、较新或不相关的文件会被拒绝，原数据不变', async
   for (const [bad, message] of [
     ['你好', '打不开'],
     ['{"a":1}', '这不是记账 App 的备份文件'],
-    [text.replace('"format":3', '"format":4'), '更新版本'],
+    [text.replace('"format":4', '"format":5'), '更新版本'],
     [text.replace('TNG', 'TNX'), '已损坏'],
   ] as const) {
     await choose(page, bad)
@@ -95,7 +95,7 @@ test('导出 CSV', async ({ page }) => {
   const { name, text } = await download(page, '导出 CSV')
   expect(name).toMatch(/^记账明细-.*\.csv$/)
   expect(text.startsWith('\uFEFF日期,类型,金额')).toBe(true)
-  expect(text).toContain(',支出,12.50,吃,TNG,')
+  expect(text).toContain(',支出,12.50,马币,吃,TNG,')
 })
 
 test('超过 7 天没备份会提醒，可以延后 3 天', async ({ page }) => {

@@ -3,9 +3,11 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { ACCOUNT_COLORS, archiveAccount, createAccount, deleteAccount, updateAccount } from '../actions/accounts'
 import { rule } from '../actions/core'
 import { BalanceInput } from '../components/BalanceInput'
+import { CurrencyChips } from '../components/CurrencyChips'
 import { FormError, Page } from '../components/Page'
 import { Switch } from '../components/Switch'
 import { db } from '../db/db'
+import { CURRENCIES } from '../domain/currency'
 import { todayInMalaysia } from '../domain/date'
 import { formatSen, parseBalance } from '../domain/money'
 import { useLedger } from '../ui/LedgerContext'
@@ -23,11 +25,12 @@ export function AccountEditPage() {
 }
 
 function AccountForm({ id }: { id: string | undefined }) {
-  const { accounts, accountById, allTransactions, balances, rm } = useLedger()
+  const { accounts, accountById, allTransactions, balances, mainCurrency, money } = useLedger()
   const account = id ? accountById.get(id) : undefined
   const [newId] = useState(() => crypto.randomUUID())
   const [name, setName] = useState(account?.name ?? '')
   const [balance, setBalance] = useState(account ? formatSen(account.openingBalanceSen).replaceAll(',', '') : '')
+  const [currency, setCurrency] = useState(account?.currency ?? mainCurrency)
   const [openingDate, setOpeningDate] = useState(account?.openingDate ?? todayInMalaysia())
   const [include, setInclude] = useState(account?.includeInDisposable ?? true)
   const [color, setColor] = useState(account?.color ?? ACCOUNT_COLORS[accounts.length % ACCOUNT_COLORS.length]!)
@@ -42,7 +45,7 @@ function AccountForm({ id }: { id: string | undefined }) {
     const saved = await run(async () => {
       const parsed = parseBalance(balance.trim() === '' ? '0' : balance)
       rule(parsed.ok, parsed.ok ? '' : MONEY_ERRORS[parsed.error])
-      const input = { name, openingBalanceSen: parsed.sen, openingDate, includeInDisposable: include, color }
+      const input = { name, openingBalanceSen: parsed.sen, openingDate, includeInDisposable: include, color, currency }
       await (account ? updateAccount(db, account.id, input) : createAccount(db, newId, input))
     })
     if (saved) goBack()
@@ -68,17 +71,19 @@ function AccountForm({ id }: { id: string | undefined }) {
         <label className="field">名称
           <input value={name} maxLength={20} placeholder="例如 Grab" onChange={(event) => setName(event.target.value)} />
         </label>
+        <CurrencyChips legend="货币" value={currency} disabled={locked} onChange={setCurrency} />
         <div className="field">
           <span>初始余额</span>
-          <BalanceInput id="opening" label="初始余额" value={balance} disabled={locked} onChange={setBalance} />
+          <BalanceInput id="opening" label="初始余额" unit={<span aria-hidden="true">{CURRENCIES[currency].symbol}</span>} value={balance} disabled={locked} onChange={setBalance} />
         </div>
         <label className="field">从哪天开始记
           <input type="date" value={openingDate} max={todayInMalaysia()} disabled={locked}
             onChange={(event) => setOpeningDate(event.target.value)} />
         </label>
-        {locked && <p className="muted">这个账户已有记录，初始余额和开始日期不能再改。</p>}
+        {locked && <p className="muted">这个账户已有记录，货币、初始余额和开始日期不能再改。</p>}
         <Switch label="计入可支配总额" checked={include} onChange={setInclude}
           hint="关掉后，这里的钱不算进首页的总额" />
+        {!locked && currency !== mainCurrency && <p className="muted">{CURRENCIES[currency].name}会在首页分开显示，不会和{CURRENCIES[mainCurrency].name}相加。</p>}
         <fieldset className="colors">
           <legend>颜色</legend>
           {ACCOUNT_COLORS.map((value, index) => (
@@ -98,7 +103,7 @@ function AccountForm({ id }: { id: string | undefined }) {
           </>
         ) : (
           <p className="muted">
-            不再用这个账户？里面还有 {rm(balances.get(account.id)!)}，余额为 0 才能归档。
+            不再用这个账户？里面还有 {money(balances.get(account.id)!, account.currency)}，余额为 0 才能归档。
             可以先把钱转走，或<Link to={`/accounts/${account.id}/reconcile`}>对账</Link>成 0。
           </p>
         ))}

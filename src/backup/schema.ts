@@ -1,5 +1,6 @@
 import * as z from 'zod/mini'
-import { isDebt } from '../domain/debts'
+import { CURRENCY_CODES } from '../domain/currency'
+import { isDebt, settledSen } from '../domain/debts'
 import { isValidDate } from '../domain/date'
 import { MAX_AMOUNT_SEN } from '../domain/money'
 import { MAX_PHOTOS } from '../photos/photos'
@@ -23,6 +24,7 @@ const id = z.string().check(z.minLength(1))
 const photoId = z.string().check(z.regex(/^[0-9a-f-]{36}$/))
 const ref = z.nullable(id)
 const name = z.string().check(z.minLength(1))
+const currency = z.enum(CURRENCY_CODES)
 const time = z.int()
 const sen = z.int()
 const day = z.string().check(z.refine(isValidDate))
@@ -31,7 +33,7 @@ const named = z.strictObject({ id, name, ...stamps })
 
 const shape: z.ZodMiniType<LedgerData> = z.strictObject({
   accounts: z.array(z.strictObject({
-    id, name, openingBalanceSen: sen, openingDate: day, includeInDisposable: z.boolean(),
+    id, name, currency, openingBalanceSen: sen, openingDate: day, includeInDisposable: z.boolean(),
     archivedAt: z.nullable(time), color: z.string(), icon: z.string(), sortOrder: z.number(), ...stamps,
   })),
   categories: z.array(z.strictObject({
@@ -40,20 +42,20 @@ const shape: z.ZodMiniType<LedgerData> = z.strictObject({
   })),
   transactions: z.array(z.strictObject({
     id, type: z.enum(['expense', 'income', 'transfer', 'refund', 'adjustment', 'lend', 'borrow', 'repay']),
-    amountSen: sen, date: day, accountId: ref, toAccountId: ref, categoryId: ref, isOuting: z.boolean(),
+    amountSen: sen, currency, counterSen: z.nullable(z.int().check(z.positive(), z.maximum(MAX_AMOUNT_SEN))), date: day, accountId: ref, toAccountId: ref, categoryId: ref, isOuting: z.boolean(),
     tripId: ref, personId: ref, splitExpenseId: ref, forgivenAt: z.nullable(time), originalTransactionId: ref,
     parentTransferId: ref, note: z.string(), photoIds: z.array(photoId).check(z.maxLength(MAX_PHOTOS)), deletedAt: z.nullable(time), ...stamps,
   })),
   people: z.array(named),
   trips: z.array(named),
   budgetCycles: z.array(z.strictObject({
-    id, scope: z.enum(['eat', 'play']), kind: z.enum(['week', 'month']), startDay: z.int().check(z.minimum(1), z.maximum(28)), effectiveFrom: day,
+    id, currency, scope: z.enum(['eat', 'play']), kind: z.enum(['week', 'month']), startDay: z.int().check(z.minimum(1), z.maximum(28)), effectiveFrom: day,
   })),
   budgets: z.array(z.strictObject({
-    id, scope: z.enum(['eat', 'play']), effectiveFrom: day, baseSen: z.nullable(z.int().check(z.positive())),
+    id, currency, scope: z.enum(['eat', 'play']), effectiveFrom: day, baseSen: z.nullable(z.int().check(z.positive())),
   })),
   settings: z.strictObject({
-    id: z.literal('main'), lastExpenseAccountId: ref, lastIncomeAccountId: ref, hideAmounts: z.boolean(),
+    id: z.literal('main'), mainCurrency: currency, lastExpenseAccountId: ref, lastIncomeAccountId: ref, hideAmounts: z.boolean(),
     openToEntry: z.boolean(), lastBackupAt: z.nullable(time), backupSnoozedUntil: z.nullable(time),
     lastChangeAt: z.nullable(time),
   }),
@@ -84,9 +86,9 @@ function findProblem(data: LedgerData): string | null {
   if (!tables.every((rows) => unique(rows.map((r) => r.id)))) return '编号重复'
   if (![data.accounts, data.people, data.trips].every((rows) => unique(rows.map((r) => r.name)))) return '名称重复'
   if (!unique(data.categories.map((c) => `${c.kind}:${c.name}`))) return '分类重复'
-  if (!unique(data.budgetCycles.map((c) => `${c.scope}:${c.effectiveFrom}`))) return '预算周期重复'
+  if (!unique(data.budgetCycles.map((c) => `${c.currency}:${c.scope}:${c.effectiveFrom}`))) return '预算周期重复'
   if (data.budgetCycles.some((c) => c.kind === 'week' && c.startDay > 7)) return '预算周期不对'
-  if (!unique(data.budgets.map((b) => `${b.scope}:${b.effectiveFrom}`))) return '预算重复'
+  if (!unique(data.budgets.map((b) => `${b.currency}:${b.scope}:${b.effectiveFrom}`))) return '预算重复'
   if (!data.accounts.some((a) => a.archivedAt === null)) return '没有使用中的账户'
   for (const key of ['eat', 'play', 'fee']) {
     const found = data.categories.filter((c) => c.systemKey === key)
@@ -95,7 +97,7 @@ function findProblem(data: LedgerData): string | null {
 
   if (!unique(data.transactions.flatMap((t) => t.photoIds))) return '照片重复'
 
-  const accounts = new Set(data.accounts.map((a) => a.id))
+  const accounts = new Map(data.accounts.map((a) => [a.id, a.currency]))
   const people = new Set(data.people.map((p) => p.id))
   const trips = new Set(data.trips.map((t) => t.id))
   const categories = new Map(data.categories.map((c) => [c.id, c]))
@@ -115,6 +117,10 @@ function findProblem(data: LedgerData): string | null {
     if (missing(trips, t.tripId)) return '记录的出行不存在'
     if (missing(transactions, t.splitExpenseId)) return '同一次付款的记录不存在'
     if (t.toAccountId !== null && t.toAccountId === t.accountId) return '转账的两个账户相同'
+
+    if (t.accountId !== null && t.currency !== accounts.get(t.accountId)) return '记录和账户的货币不同'
+    if (t.type === 'transfer' ? (t.counterSen === null) !== (accounts.get(t.toAccountId!) === t.currency)
+      : t.type !== 'repay' && t.counterSen !== null) return '换钱的数字不对'
 
     if (t.categoryId !== null) {
       const category = categories.get(t.categoryId)
@@ -140,8 +146,11 @@ function findProblem(data: LedgerData): string | null {
       if (!matches) return '退款或还款找不到原记录'
       if (t.deletedAt === null) {
         if (original.deletedAt !== null || t.date < original.date) return '退款或还款和原记录对不上'
+        // 还款和退款在回收站时，原记录可以换货币，所以只检查有效的。
+        const sameCurrency = original.currency === t.currency
+        if (t.type === 'refund' ? !sameCurrency : sameCurrency !== (t.counterSen === null)) return '退款或还款的货币不对'
         const key = `${t.type}:${original.id}`
-        settled.set(key, (settled.get(key) ?? 0) + t.amountSen)
+        settled.set(key, (settled.get(key) ?? 0) + settledSen(t))
         if (settled.get(key)! > original.amountSen) return '退款或还款超过原金额'
       }
     }

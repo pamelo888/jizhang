@@ -1,10 +1,11 @@
 import type { Account, Transaction } from '../db/types'
+import { sortCurrencies, type Currency } from './currency'
 import { monthOf } from './date'
 
 /** 余额、总额和月度收支都从记录实时算出，全 App 只用这里的算法（SPEC 4.3、4.4）。 */
 
 export type BalanceInput = Pick<
-  Transaction, 'type' | 'amountSen' | 'date' | 'accountId' | 'toAccountId' | 'originalTransactionId'
+  Transaction, 'type' | 'amountSen' | 'date' | 'accountId' | 'toAccountId' | 'originalTransactionId' | 'counterSen'
 >
 
 /** 还款的方向取决于原来是「我欠朋友」还是「朋友欠我」。 */
@@ -25,7 +26,7 @@ function effects(tx: BalanceInput, byId: Map<string, Transaction>): [accountId: 
     case 'adjustment':
       return [[tx.accountId, tx.amountSen]]
     case 'transfer':
-      return [[tx.accountId, -tx.amountSen], [tx.toAccountId!, tx.amountSen]]
+      return [[tx.accountId, -tx.amountSen], [tx.toAccountId!, tx.counterSen ?? tx.amountSen]]
     case 'repay':
       return [[tx.accountId, repaySign(byId.get(tx.originalTransactionId!)) * tx.amountSen]]
   }
@@ -47,19 +48,19 @@ export function accountBalances(accounts: Account[], transactions: Transaction[]
   return balances
 }
 
-/** 使用中、且打开「计入可支配」的账户余额之和，负数照实计入。 */
-export function disposableTotal(accounts: Account[], balances: Map<string, number>): number {
+/** 一种货币里，使用中、且打开「计入可支配」的账户余额之和，负数照实计入。 */
+export function disposableTotal(accounts: Account[], balances: Map<string, number>, currency: Currency): number {
   return accounts
-    .filter((a) => a.archivedAt === null && a.includeInDisposable)
+    .filter((a) => a.currency === currency && a.archivedAt === null && a.includeInDisposable)
     .reduce((sum, a) => sum + balances.get(a.id)!, 0)
 }
 
-/** 净支出和收入。退款冲减支出；转账、调整、欠款和还款不计入。首页、统计和筛选都用它。 */
-export function summarize(transactions: Transaction[]): { expenseSen: number; incomeSen: number } {
+/** 一种货币的净支出和收入。退款冲减支出；转账、调整、欠款和还款不计入。首页、统计和筛选都用它。 */
+export function summarize(transactions: Transaction[], currency: Currency): { expenseSen: number; incomeSen: number } {
   let expenseSen = 0
   let incomeSen = 0
   for (const tx of transactions) {
-    if (tx.deletedAt !== null) continue
+    if (tx.deletedAt !== null || tx.currency !== currency) continue
     if (tx.type === 'expense') expenseSen += tx.amountSen
     else if (tx.type === 'refund') expenseSen -= tx.amountSen
     else if (tx.type === 'income') incomeSen += tx.amountSen
@@ -68,8 +69,20 @@ export function summarize(transactions: Transaction[]): { expenseSen: number; in
 }
 
 /** 某月的净支出和收入。退款算在退款当月。 */
-export function monthSummary(transactions: Transaction[], month: string) {
-  return summarize(transactions.filter((tx) => monthOf(tx.date) === month))
+export function monthSummary(transactions: Transaction[], month: string, currency: Currency) {
+  return summarize(transactions.filter((tx) => monthOf(tx.date) === month), currency)
+}
+
+/** 有收支的货币，主要货币在前。 */
+export function spendingCurrencies(transactions: Transaction[], main: Currency): Currency[] {
+  return sortCurrencies(
+    transactions.filter((t) => ['expense', 'refund', 'income'].includes(t.type)).map((t) => t.currency), main)
+}
+
+/** 每种货币的净支出，主要货币在前。没有支出时是空的。 */
+export function expenseTotals(transactions: Transaction[], main: Currency): [Currency, number][] {
+  return spendingCurrencies(transactions.filter((t) => t.type !== 'income'), main)
+    .map((currency) => [currency, summarize(transactions, currency).expenseSen])
 }
 
 /** 新的在前；同一天按记下的先后。 */

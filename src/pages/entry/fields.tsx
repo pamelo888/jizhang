@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import type { Account, Transaction } from '../../db/types'
+import { CURRENCIES, type Currency } from '../../domain/currency'
 import { isValidDate, todayInMalaysia } from '../../domain/date'
 import { accountBalances, lastAdjustmentDate } from '../../domain/ledger'
 import { formatSen } from '../../domain/money'
 import { AccountMark } from '../../themes/art'
-import type { Ledger } from '../../ui/LedgerContext'
+import { useLedger, type Ledger } from '../../ui/LedgerContext'
 import { dayLabel } from '../../ui/text'
 
 /** 各种表单共有的内容。切换支出、收入、转账时保留。 */
@@ -41,6 +42,7 @@ export function AccountChips({ legend, accounts, value, onChange, extra }: {
   onChange: (id: string) => void
   extra?: ReactNode
 }) {
+  const { mainCurrency } = useLedger()
   return (
     <fieldset>
       <legend>{legend}</legend>
@@ -48,6 +50,7 @@ export function AccountChips({ legend, accounts, value, onChange, extra }: {
         {accounts.map((a) => (
           <button key={a.id} type="button" aria-pressed={a.id === value} style={{ '--tint': a.color }} onClick={() => onChange(a.id)}>
             <AccountMark account={a} />{a.name}
+            {a.currency !== mainCurrency && <small className="chip-unit">{CURRENCIES[a.currency].symbol}</small>}
           </button>
         ))}
         {extra}
@@ -80,13 +83,34 @@ export function defaultAccountId({ activeAccounts, settings }: Ledger, type: 'ex
   return activeAccounts.some((a) => a.id === last) ? last! : activeAccounts[0]!.id
 }
 
+/** 默认用同一种货币的账户；没有的话才用别的。 */
+export function defaultAccountIn(ledger: Ledger, currency: Currency): string {
+  const preferred = defaultAccountId(ledger)
+  if (ledger.accountById.get(preferred)!.currency === currency) return preferred
+  return ledger.activeAccounts.find((a) => a.currency === currency)?.id ?? preferred
+}
+
+/** 两边货币不同时，另外填的那个数字。 */
+export function CounterField({ label, currency, value, onChange }: {
+  label: string
+  currency: Currency
+  value: string
+  onChange: (text: string) => void
+}) {
+  return (
+    <label className="field">{label}（{CURRENCIES[currency].symbol}）
+      <input inputMode="decimal" autoComplete="off" placeholder="0.00" value={value} onChange={(event) => onChange(event.target.value)} />
+    </label>
+  )
+}
+
 type Pending = Pick<Transaction, 'type' | 'amountSen' | 'accountId'> & Partial<Transaction>
 
 /** 假设保存后各账户的余额。`pending` 会取代正在修改的那笔（和它的手续费）。 */
 export function balancesAfter(ledger: Ledger, id: string, date: string, pending: Pending[]): Map<string, number> {
   const kept = ledger.transactions.filter((t) => t.id !== id && t.parentTransferId !== id)
   const drafts = pending.map((p) => (
-    { toAccountId: null, originalTransactionId: null, ...p, id: `draft-${p.type}`, date, deletedAt: null }) as Transaction)
+    { toAccountId: null, originalTransactionId: null, counterSen: null, ...p, id: `draft-${p.type}`, date, deletedAt: null }) as Transaction)
   return accountBalances(ledger.accounts, [...kept, ...drafts])
 }
 
@@ -108,10 +132,10 @@ export function balanceNotices(ledger: Ledger, id: string, date: string, account
     if (balance === ledger.balances.get(accountId)) continue
     const adjusted = lastAdjustmentDate(others, accountId)
     if (adjusted !== null && date <= adjusted) {
-      notices.push(`「${account.name}」在${dayLabel(adjusted)}对过账。如果这笔发生在对账之前，当时可能已经算进去了。保存后余额会变成 ${ledger.rm(balance)}，不对的话请再对一次账。`)
+      notices.push(`「${account.name}」在${dayLabel(adjusted)}对过账。如果这笔发生在对账之前，当时可能已经算进去了。保存后余额会变成 ${ledger.money(balance, account.currency)}，不对的话请再对一次账。`)
     }
     if (balance < 0 && balance < ledger.balances.get(accountId)!) {
-      notices.push(`余额不够，保存后「${account.name}」会变成 ${ledger.rm(balance)}。仍然可以保存。`)
+      notices.push(`余额不够，保存后「${account.name}」会变成 ${ledger.money(balance, account.currency)}。仍然可以保存。`)
     }
   }
   return notices

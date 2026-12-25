@@ -5,9 +5,10 @@ import { FormError, Page } from '../components/Page'
 import { RecordList } from '../components/RecordList'
 import { db } from '../db/db'
 import { addDays, baseAt, budgetHistory, budgetLevel, currentBudgets, scopeOf, SCOPES, type BudgetPeriod, type Scope } from '../domain/budget'
+import { CURRENCIES } from '../domain/currency'
 import { todayInMalaysia } from '../domain/date'
 import { Peek } from '../themes/art'
-import { cycleLabel, periodLabel, scopeName } from '../ui/budget'
+import { cycleLabel, mainBudgets, periodLabel, scopeName } from '../ui/budget'
 import { useLedger } from '../ui/LedgerContext'
 import { dayLabel } from '../ui/text'
 import { useAction } from '../ui/Toast'
@@ -21,7 +22,7 @@ export function BudgetPage() {
       </ul>
       <p className="muted stats-tip">
         打开「出去玩」的支出都算{scopeName(ledger, 'play')}，其余分类是「{scopeName(ledger, 'eat')}」的算{scopeName(ledger, 'eat')}，别的支出不占预算。
-        统计里仍按原来的分类算。
+        统计里仍按原来的分类算。{ledger.currencies.length > 1 && `预算只算${CURRENCIES[ledger.mainCurrency].name}的支出，其他货币不占。`}
       </p>
     </Page>
   )
@@ -30,7 +31,7 @@ export function BudgetPage() {
 /** 两个预算各有自己的周期和额度，分开显示，分开设置。 */
 function ScopeCard({ scope }: { scope: Scope }) {
   const ledger = useLedger()
-  const { budgetCycles, budgets } = ledger
+  const { budgets, budgetCycles } = mainBudgets(ledger)
   const { busy, error, run } = useAction()
   const today = todayInMalaysia()
   const name = scopeName(ledger, scope)
@@ -59,7 +60,7 @@ function ScopeCard({ scope }: { scope: Scope }) {
       <div className="budget-setting">
         {pending && (
           <div className="hint-box backup-reminder" role="note">
-            <p>{dayLabel(pending.effectiveFrom)}起{nextBase ? `改成${cycleLabel(pending)}，额度 ${ledger.rm(nextBase)}` : '关闭'}。在那之前照旧。</p>
+            <p>{dayLabel(pending.effectiveFrom)}起{nextBase ? `改成${cycleLabel(pending)}，额度 ${ledger.mainMoney(nextBase)}` : '关闭'}。在那之前照旧。</p>
             <div className="button-row">
               <button type="button" disabled={busy} onClick={() => void run(() => cancelPendingCycle(db, scope))}>取消更换</button>
             </div>
@@ -76,7 +77,7 @@ function ScopeCard({ scope }: { scope: Scope }) {
 }
 
 function BudgetFigures({ budget }: { budget: BudgetPeriod }) {
-  const { rm } = useLedger()
+  const { mainMoney: rm } = useLedger()
   const { baseSen, carrySen, limitSen } = budget
   return (
     <dl className="budget-figures">
@@ -93,7 +94,7 @@ const SHOWN_PERIODS = 6
 export function BudgetScopePage() {
   const { scope } = useParams()
   const ledger = useLedger()
-  const { transactions, transactionById, categoryById, rm } = ledger
+  const { transactions, mainMoney: rm } = ledger
   const today = todayInMalaysia()
   if (scope !== 'eat' && scope !== 'play') return <Page title="预算" back="/budget"><p className="empty">没有这个预算。</p></Page>
   const name = scopeName(ledger, scope)
@@ -101,7 +102,7 @@ export function BudgetScopePage() {
   const current = history.at(-1)
   if (!current || current.end < today) return <Page title={`${name}的预算`} back="/budget"><p className="empty">没有设额度。</p></Page>
   const records = transactions.filter((t) => (
-    t.date >= current.start && t.date <= current.end && scopeOf(t, transactionById, categoryById) === scope))
+    t.date >= current.start && t.date <= current.end && scopeOf(t, ledger) === scope))
   const past = history.slice(-1 - SHOWN_PERIODS, -1).reverse()
 
   return (

@@ -1,9 +1,10 @@
-import { useState, type FocusEvent, type FormEvent, type ReactNode } from 'react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Icon } from '../../components/Icon'
 import { Keypad } from '../../components/Keypad'
 import { FormError } from '../../components/Page'
+import { CURRENCIES, type Currency } from '../../domain/currency'
 import { pressKey } from '../../domain/keypad'
-import { formatRM, parseAmount } from '../../domain/money'
+import { formatMoney, parseAmount } from '../../domain/money'
 import { Peek } from '../../themes/art'
 import { useGoBack } from '../../ui/navigation'
 import { MONEY_ERRORS } from '../../ui/text'
@@ -12,8 +13,9 @@ const usesPhoneKeyboard = (target: EventTarget) =>
   target instanceof HTMLInputElement && !['checkbox', 'radio', 'date', 'file'].includes(target.type)
 
 /** 所有记账表单共用的外框：上面是金额，中间是各自的栏目，下面是数字键盘。 */
-export function AmountForm({ heading, amountText, onAmount, busy, error, onSubmit, children }: {
+export function AmountForm({ heading, currency, amountText, onAmount, busy, error, onSubmit, children }: {
   heading: ReactNode
+  currency: Currency
   amountText: string
   onAmount: (text: string) => void
   busy: boolean
@@ -22,6 +24,13 @@ export function AmountForm({ heading, amountText, onAmount, busy, error, onSubmi
   children: ReactNode
 }) {
   const [typing, setTyping] = useState(false)
+  const closing = useRef<ReturnType<typeof setTimeout>>(undefined)
+  /** 晚一点才放回数字键盘：打完字直接点选项时，键盘马上弹回来会盖住选项，那一下就白点了。 */
+  const showKeypad = (show: boolean) => {
+    clearTimeout(closing.current)
+    if (show) closing.current = setTimeout(() => setTyping(false), 250)
+    else setTyping(true)
+  }
   const goBack = useGoBack('/')
   const amount = parseAmount(amountText)
   const problem = !amount.ok && !['empty', 'incomplete'].includes(amount.error) ? MONEY_ERRORS[amount.error] : null
@@ -41,7 +50,7 @@ export function AmountForm({ heading, amountText, onAmount, busy, error, onSubmi
         <div className="perch">
           <Peek mood="open" />
           <label className="amount-field">
-            <span>RM</span>
+            <span>{CURRENCIES[currency].symbol}</span>
             {/* inputMode="none"：手机上用下面的键盘，电脑上可以直接打字。 */}
             <input aria-label="金额" inputMode="none" autoComplete="off" autoFocus placeholder="0.00"
               value={amountText} onChange={(event) => onAmount(event.target.value)} />
@@ -49,12 +58,12 @@ export function AmountForm({ heading, amountText, onAmount, busy, error, onSubmi
         </div>
         <p className="amount-hint" aria-live="polite">
           {problem ? <span className="bad">{problem}</span>
-            : amount.ok && /[+\-−]/.test(amountText.trim()) ? `= ${formatRM(amount.sen)}` : ''}
+            : amount.ok && /[+\-−]/.test(amountText.trim()) ? `= ${formatMoney(amount.sen, currency)}` : ''}
         </p>
       </div>
 
       <div className="entry-fields"
-        onFocus={(event: FocusEvent) => setTyping(usesPhoneKeyboard(event.target))} onBlur={() => setTyping(false)}>
+        onFocus={(event) => showKeypad(!usesPhoneKeyboard(event.target))} onBlur={() => showKeypad(true)}>
         {children}
       </div>
 

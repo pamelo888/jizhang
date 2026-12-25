@@ -23,7 +23,7 @@ npm run test:e2e                                 # 真实浏览器测试，要�
 
 | 位置 | 内容 |
 |---|---|
-| `src/domain/` | 金额、日期等纯计算，不碰界面和数据库 |
+| `src/domain/` | 金额、货币、日期等纯计算，不碰界面和数据库 |
 | `src/db/` | 数据结构和 IndexedDB |
 | `src/pages/`、`src/components/` | 界面 |
 | `src/themes/` | 界面风格：清单、颜色、图画和「更换风格」的小样图 |

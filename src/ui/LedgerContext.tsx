@@ -2,8 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { db } from '../db/db'
 import type { Account, Budget, BudgetCycle, Category, DriveLink, Person, Settings, Transaction, Trip } from '../db/types'
+import { CURRENCIES, sortCurrencies, type Currency } from '../domain/currency'
 import { accountBalances } from '../domain/ledger'
-import { formatRM, formatSen } from '../domain/money'
+import { formatAmount, formatMoney } from '../domain/money'
 import { useToday } from './useToday'
 
 export interface Ledger {
@@ -29,9 +30,17 @@ export interface Ledger {
   balances: Map<string, number>
   settings: Settings
   drive: DriveLink | null
-  /** 显示金额，「隐藏金额」打开时变成 ••••。 */
-  rm: (sen: number) => string
-  amount: (sen: number) => string
+  mainCurrency: Currency
+  /** 账本里用到的货币，主要货币在前。只有一种时，画面上不用分货币。 */
+  currencies: Currency[]
+  /** 带符号的金额。「隐藏金额」打开时，数字变成 ••••。 */
+  money: (sen: number, currency: Currency) => string
+  /** 主要货币的金额，用在预算。 */
+  mainMoney: (sen: number) => string
+  /** 用在列表，主要货币不写符号，别的货币才写。 */
+  amount: (sen: number, currency: Currency) => string
+  /** 几种货币写在一起，例如 `RM300.00 + NT$2,000`；没有时是主要货币的 0。 */
+  moneyList: (totals: [Currency, number][]) => string
 }
 
 const LedgerContext = createContext<Ledger | null>(null)
@@ -81,7 +90,12 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   const ledger = useMemo((): Ledger | null => {
     if (!loaded || loaded === 'failed') return null
     const { accounts, categories, allTransactions, trips, people, settings } = loaded
-    const hide = settings.hideAmounts
+    const { hideAmounts: hide, mainCurrency } = settings
+    const money = (sen: number, currency: Currency) => {
+      if (!hide) return formatMoney(sen, currency)
+      return currency === mainCurrency ? '••••' : `${CURRENCIES[currency].symbol}••••`
+    }
+    const mainMoney = (sen: number) => money(sen, mainCurrency)
     return {
       ...loaded,
       today,
@@ -93,8 +107,12 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       tripById: byId(trips),
       personById: byId(people),
       balances: accountBalances(accounts, allTransactions),
-      rm: (sen) => (hide ? '••••' : formatRM(sen)),
-      amount: (sen) => (hide ? '••••' : formatSen(sen)),
+      mainCurrency,
+      currencies: sortCurrencies([mainCurrency, ...accounts.map((a) => a.currency), ...allTransactions.map((t) => t.currency)], mainCurrency),
+      money,
+      mainMoney,
+      amount: (sen, currency) => (currency === mainCurrency && !hide ? formatAmount(sen, currency) : money(sen, currency)),
+      moneyList: (totals) => (totals.length === 0 ? mainMoney(0) : totals.map(([currency, sen]) => money(sen, currency)).join(' + ')),
     }
   }, [loaded, today])
 

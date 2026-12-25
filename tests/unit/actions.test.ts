@@ -35,9 +35,9 @@ async function state() {
   const transactions = await db.transactions.toArray()
   const balances = accountBalances(accounts, transactions)
   return {
-    total: disposableTotal(accounts, balances),
+    total: disposableTotal(accounts, balances, 'MYR'),
     balance: async (name: string) => balances.get(await accountId(name)),
-    month: monthSummary(transactions, '2027-01'),
+    month: monthSummary(transactions, '2027-01', 'MYR'),
   }
 }
 

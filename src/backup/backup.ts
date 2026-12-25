@@ -7,7 +7,7 @@ import { todayInMalaysia } from '../domain/date'
 import { checkLedgerData, type LedgerData } from './schema'
 
 /** 备份文件的格式版本。数据结构有变时加 1，并在 upgrade 里把旧格式转成新的。 */
-export const BACKUP_FORMAT = 3
+export const BACKUP_FORMAT = 4
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export interface Backup {
@@ -16,11 +16,22 @@ export interface Backup {
   data: LedgerData
 }
 
-/** 第 1 版还没有照片；第 2 版以前，两个预算共用一个周期。 */
+/** 第 1 版还没有照片；第 2 版以前，两个预算共用一个周期；第 3 版以前只有 RM。 */
 function upgrade(format: number, data: unknown): unknown {
   let current = data as LedgerData
   if (format < 2) current = { ...current, transactions: current.transactions.map((t) => ({ ...t, photoIds: [] })) }
   if (format < 3) current = { ...current, budgetCycles: splitCycles(current.budgetCycles, current.budgets) }
+  if (format < 4) {
+    const inRinggit = <T extends object>(rows: T[]) => rows.map((row) => ({ ...row, currency: 'MYR' as const }))
+    current = {
+      ...current,
+      accounts: inRinggit(current.accounts),
+      transactions: inRinggit(current.transactions).map((t) => ({ ...t, counterSen: null })),
+      budgetCycles: inRinggit(current.budgetCycles),
+      budgets: inRinggit(current.budgets),
+      settings: { ...current.settings, mainCurrency: 'MYR' },
+    }
+  }
   return current
 }
 

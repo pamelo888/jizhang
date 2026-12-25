@@ -18,7 +18,7 @@ const KINDS = {
 
 export function DebtForm({ heading, state, editing }: { heading: ReactNode; state: DraftState; editing?: Transaction }) {
   const ledger = useLedger()
-  const { personById, accountById, rm } = ledger
+  const { personById, accountById, money } = ledger
   const { draft, change } = state
   const [type, setType] = useState<DebtInput['type']>(editing?.type === 'borrow' ? 'borrow' : 'lend')
   const [personName, setPersonName] = useState(personById.get(editing?.personId ?? '')?.name ?? '')
@@ -34,11 +34,11 @@ export function DebtForm({ heading, state, editing }: { heading: ReactNode; stat
     return (editing ? updateDebt : createDebt)(db, draft.id, input)
   }, (amountSen) => {
     const balance = balancesAfter(ledger, draft.id, draft.date, pending(amountSen)).get(accountId)!
-    return `已保存，${accountById.get(accountId)!.name}余额 ${rm(balance)}`
+    return `已保存，${accountById.get(accountId)!.name}余额 ${money(balance, accountById.get(accountId)!.currency)}`
   })
 
   return (
-    <AmountForm heading={heading} amountText={draft.amountText} busy={busy} error={error} onSubmit={submit}
+    <AmountForm heading={heading} currency={accountById.get(accountId)!.currency} amountText={draft.amountText} busy={busy} error={error} onSubmit={submit}
       onAmount={(amountText) => { change({ amountText }); setError(null) }}>
       <fieldset>
         <legend>谁欠谁</legend>

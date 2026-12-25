@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon'
 import { Page } from '../components/Page'
 import { Switch } from '../components/Switch'
 import { clearAll, db } from '../db/db'
+import { CURRENCIES } from '../domain/currency'
 import { useTheme } from '../themes/useTheme'
 import { useLedger } from '../ui/LedgerContext'
 
@@ -38,6 +39,7 @@ export function SettingsPage() {
         ))}
       </div>
       <div className="panel">
+        <Link className="row" to="/currency"><span className="row-text">主要货币</span><small>{CURRENCIES[settings.mainCurrency].label}</small><Icon name="chevron" /></Link>
         <Link className="row" to="/theme"><span className="row-text">更换风格</span><small>{theme.name}</small><Icon name="chevron" /></Link>
         <Switch label="打开 App 直接记一笔" checked={settings.openToEntry}
           onChange={(openToEntry) => void updatePreferences(db, { openToEntry })} />

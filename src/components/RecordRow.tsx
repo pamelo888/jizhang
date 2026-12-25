@@ -8,9 +8,12 @@ import { PhotoThumb } from '../ui/photos'
 export function SignedAmount({ tx, accountId }: { tx: Transaction; accountId?: string }) {
   const ledger = useLedger()
   const { sign } = describe(tx, ledger, accountId)
+  // 从转入账户的角度看换钱，要显示收到的那个数字。
+  const received = tx.type === 'transfer' && accountId === tx.toAccountId && tx.counterSen !== null
+  const [sen, currency] = received ? [tx.counterSen!, ledger.accountById.get(accountId!)!.currency] : [tx.amountSen, tx.currency]
   return (
     <span className={sign === '+' ? 'money plus' : 'money'}>
-      {ledger.settings.hideAmounts ? '' : sign}{ledger.amount(Math.abs(tx.amountSen))}
+      {ledger.settings.hideAmounts ? '' : sign}{ledger.amount(Math.abs(sen), currency)}
     </span>
   )
 }

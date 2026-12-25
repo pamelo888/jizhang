@@ -39,6 +39,7 @@ export function presetCategories(now: number): Category[] {
 
 export const defaultSettings: Settings = {
   id: 'main',
+  mainCurrency: 'MYR',
   lastExpenseAccountId: null,
   lastIncomeAccountId: null,
   hideAmounts: false,

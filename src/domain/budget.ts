@@ -1,4 +1,5 @@
 import type { Budget, BudgetCycle, Category, Transaction } from '../db/types'
+import type { Currency } from './currency'
 import { spendingOf } from './stats'
 
 /** 「吃」和「玩」的预算，规则见 SPEC 4.11。全部从记录和设置实时算出，不存任何结果。 */
@@ -65,7 +66,9 @@ export function newCycleStart(cycles: BudgetCycle[], budgets: Budget[], scope: S
 }
 
 /** 旧版两个预算共用一个周期。拆开后各有一份，日期和额度不变；没设过的那个不用留。 */
-export function splitCycles(shared: Omit<BudgetCycle, 'scope'>[], budgets: Budget[]): BudgetCycle[] {
+export function splitCycles<T extends Pick<BudgetCycle, 'id'>>(
+  shared: T[], budgets: Pick<Budget, 'scope' | 'baseSen'>[],
+): (T & { scope: Scope })[] {
   return SCOPES
     .filter((scope) => budgets.some((b) => b.scope === scope && b.baseSen !== null))
     .flatMap((scope) => shared.map((c) => ({ ...c, id: `${c.id}-${scope}`, scope })))
@@ -80,8 +83,11 @@ export function baseAt(budgets: Budget[], scope: Scope, date: string): number | 
   return latest?.baseSen ?? null
 }
 
-/** 这笔算进哪个预算。退款跟随原支出；手续费和其他类型都不占。 */
-export function scopeOf(t: Transaction, byId: Map<string, Transaction>, categoryById: Map<string, Category>): Scope | null {
+/** 这笔算进哪个预算。预算只算主要货币的支出。退款跟随原支出；手续费和其他类型都不占。 */
+export function scopeOf(
+  t: Transaction, { transactionById: byId, categoryById, mainCurrency }: Pick<BudgetData, 'transactionById' | 'categoryById' | 'mainCurrency'>,
+): Scope | null {
+  if (t.currency !== mainCurrency) return null
   const spending = spendingOf(t, byId)
   if (spending.type !== 'expense' || spending.parentTransferId !== null) return null
   if (spending.isOuting) return 'play'
@@ -100,6 +106,7 @@ export interface BudgetPeriod extends Period {
 }
 
 export interface BudgetData {
+  mainCurrency: Currency
   budgetCycles: BudgetCycle[]
   budgets: Budget[]
   transactions: Transaction[]
@@ -109,7 +116,9 @@ export interface BudgetData {
 
 /** 一个预算从第一次设置到今天的每一期，旧的在前。关闭的那几期不列出。 */
 export function budgetHistory(data: BudgetData, scope: Scope, today: string): BudgetPeriod[] {
-  const { budgetCycles, budgets, transactions, transactionById, categoryById } = data
+  const { transactions, mainCurrency } = data
+  const budgetCycles = data.budgetCycles.filter((c) => c.currency === mainCurrency)
+  const budgets = data.budgets.filter((b) => b.currency === mainCurrency)
   const first = budgets
     .filter((b) => b.scope === scope && b.baseSen !== null)
     .reduce<string | null>((min, b) => (min === null || b.effectiveFrom < min ? b.effectiveFrom : min), null)
@@ -117,7 +126,7 @@ export function budgetHistory(data: BudgetData, scope: Scope, today: string): Bu
 
   const byDate = new Map<string, number>()
   for (const t of transactions) {
-    if (t.deletedAt !== null || t.date < first || scopeOf(t, transactionById, categoryById) !== scope) continue
+    if (t.deletedAt !== null || t.date < first || scopeOf(t, data) !== scope) continue
     byDate.set(t.date, (byDate.get(t.date) ?? 0) + (t.type === 'refund' ? -t.amountSen : t.amountSen))
   }
   const spending = [...byDate].sort(([a], [b]) => (a < b ? -1 : 1))

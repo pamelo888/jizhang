@@ -9,9 +9,10 @@ import { DebtRow } from '../components/DebtRow'
 import { RecordRow } from '../components/RecordRow'
 import { db } from '../db/db'
 import { currentBudgets, SCOPES } from '../domain/budget'
+import { CURRENCIES, sortCurrencies, type Currency } from '../domain/currency'
 import { monthOf, todayInMalaysia } from '../domain/date'
 import { debtsOf, debtTotals } from '../domain/debts'
-import { disposableTotal, monthSummary, newestFirst } from '../domain/ledger'
+import { disposableTotal, monthSummary, newestFirst, spendingCurrencies } from '../domain/ledger'
 import { scopeName } from '../ui/budget'
 import { AccountMark, HomeArt } from '../themes/art'
 import { useLedger } from '../ui/LedgerContext'
@@ -19,13 +20,24 @@ import { dayLabel } from '../ui/text'
 
 export function HomePage() {
   const ledger = useLedger()
-  const { accounts, activeAccounts, balances, transactions, settings, drive, rm, amount } = ledger
+  const { accounts, activeAccounts, balances, transactions, settings, drive, mainCurrency, money, mainMoney, amount } = ledger
   const budgets = currentBudgets(ledger, todayInMalaysia())
-  const month = monthSummary(transactions, monthOf(todayInMalaysia()))
+  const thisMonth = transactions.filter((t) => monthOf(t.date) === monthOf(todayInMalaysia()))
+  const month = monthSummary(thisMonth, monthOf(todayInMalaysia()), mainCurrency)
+  const otherMonths = spendingCurrencies(thisMonth, mainCurrency).filter((c) => c !== mainCurrency)
+    .map((currency) => ({ currency, ...monthSummary(thisMonth, monthOf(todayInMalaysia()), currency) }))
   const recent = [...transactions].sort(newestFirst).slice(0, 5)
   const debts = debtsOf(transactions, todayInMalaysia()).filter((d) => d.leftSen > 0)
-  const { iOweSen } = debtTotals(debts)
-  const totalSen = disposableTotal(accounts, balances)
+  const totalOf = (currency: Currency) => disposableTotal(accounts, balances, currency)
+  const owedNote = (currency: Currency) => {
+    const { iOweSen } = debtTotals(debts, currency)
+    if (iOweSen === 0) return ''
+    return iOweSen <= totalOf(currency) ? `其中 ${money(iOweSen, currency)} 要还给朋友` : `还欠朋友 ${money(iOweSen, currency)}`
+  }
+  const totalText = mainMoney(totalOf(mainCurrency))
+  const counted = activeAccounts.filter((a) => a.includeInDisposable).map((a) => a.currency)
+  const otherCurrencies = sortCurrencies(
+    [...counted, ...debts.filter((d) => !d.owedToMe).map((d) => d.tx.currency)], mainCurrency).filter((c) => c !== mainCurrency)
   const hidden = settings.hideAmounts
   const now = Date.now()
   // 自动备份成功也算备份过。
@@ -49,8 +61,18 @@ export function HomePage() {
           <HomeArt hidden={hidden} />
           <section className="total" aria-label="可支配总额">
             <p className="muted">可支配总额</p>
-            <p className="total-amount" style={{ '--length': rm(totalSen).length }}>{rm(totalSen)}</p>
-            {iOweSen > 0 && <p className="muted">{iOweSen <= totalSen ? `其中 ${rm(iOweSen)} 要还给朋友` : `还欠朋友 ${rm(iOweSen)}`}</p>}
+            <p className="total-amount" style={{ '--length': totalText.length }}>{totalText}</p>
+            {owedNote(mainCurrency) && <p className="muted">{owedNote(mainCurrency)}</p>}
+            {otherCurrencies.length > 0 && (
+              <ul className="other-totals" aria-label="其他货币">
+                {otherCurrencies.map((currency) => (
+                  <li key={currency}>
+                    {(counted.includes(currency) || !owedNote(currency)) && <strong>{money(totalOf(currency), currency)}</strong>}
+                    {owedNote(currency) && <small>{owedNote(currency)}</small>}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </div>
 
@@ -59,7 +81,7 @@ export function HomePage() {
             <li key={account.id}>
               <Link className="card" to={`/accounts/${account.id}`} style={{ '--tint': account.color }}>
                 <span className="card-name"><AccountMark account={account} />{account.name}</span>
-                <span className={Math.abs(balances.get(account.id)!) >= 100_000_00 ? 'card-amount long' : 'card-amount'}>{amount(balances.get(account.id)!)}</span>
+                <span className={amount(balances.get(account.id)!, account.currency).length >= 10 ? 'card-amount long' : 'card-amount'}>{amount(balances.get(account.id)!, account.currency)}</span>
                 {!account.includeInDisposable && <small>不计入</small>}
               </Link>
             </li>
@@ -113,9 +135,20 @@ export function HomePage() {
       )}
 
       <dl className="month">
-        <div><dt>{month.expenseSen < 0 ? '本月净退款' : '本月支出'}</dt><dd>{rm(Math.abs(month.expenseSen))}</dd></div>
-        <div><dt>本月收入</dt><dd>{rm(month.incomeSen)}</dd></div>
+        <div><dt>{month.expenseSen < 0 ? '本月净退款' : '本月支出'}</dt><dd>{mainMoney(Math.abs(month.expenseSen))}</dd></div>
+        <div><dt>本月收入</dt><dd>{mainMoney(month.incomeSen)}</dd></div>
       </dl>
+      {otherMonths.length > 0 && (
+        <ul className="other-months" aria-label="本月其他货币">
+          {otherMonths.map(({ currency, expenseSen, incomeSen }) => (
+            <li key={currency}>
+              <span>{CURRENCIES[currency].name}</span>
+              <span>{expenseSen < 0 ? '净退款' : '支出'} {money(Math.abs(expenseSen), currency)}</span>
+              <span>收入 {money(incomeSen, currency)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <section>
         <div className="section-title">

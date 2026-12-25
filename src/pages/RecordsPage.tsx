@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { Page } from '../components/Page'
 import { RecordList } from '../components/RecordList'
+import { CURRENCIES, type Currency } from '../domain/currency'
 import { monthOf, todayInMalaysia } from '../domain/date'
-import { summarize } from '../domain/ledger'
+import { spendingCurrencies, summarize } from '../domain/ledger'
 import { addMonths, EMPTY_FILTERS, filterTransactions, monthRange, type Filters } from '../domain/stats'
 import { Peek } from '../themes/art'
 import { useLedger } from '../ui/LedgerContext'
@@ -24,7 +25,7 @@ const writeFilters = (filters: Filters) =>
 /** 筛选条件也放在网址里：看完一笔返回时还在，统计页也能直接带条件过来。 */
 export function RecordsPage() {
   const ledger = useLedger()
-  const { transactions, transactionById, accountById, categoryById, tripById, personById, rm } = ledger
+  const { transactions, transactionById, accountById, categoryById, tripById, personById, mainCurrency, moneyList } = ledger
   const [params, setParams] = useSearchParams()
   const location = useLocation()
   // 打字时以这里为准；网址更新得慢一步，直接绑定会打乱中文输入。
@@ -45,8 +46,15 @@ export function RecordsPage() {
     category: (id) => categoryById.get(id ?? '')?.name,
     trip: (id) => tripById.get(id ?? '')?.name,
     person: (id) => personById.get(id ?? '')?.name,
+    currency: (id) => accountById.get(id ?? '')?.currency,
   }), [transactions, filters, transactionById, accountById, categoryById, tripById, personById])
-  const { expenseSen, incomeSen } = useMemo(() => summarize(filtered), [filtered])
+  const totals = useMemo(() => spendingCurrencies(filtered, mainCurrency)
+    .map((currency) => ({ currency, ...summarize(filtered, currency) })), [filtered, mainCurrency])
+  const listOf = (key: 'expenseSen' | 'incomeSen') => {
+    const shown = totals.length > 1 ? totals.filter((t) => t[key] !== 0) : totals
+    return moneyList(shown.map((t) => [t.currency, Math.abs(t[key])]))
+  }
+  const refunded = totals.length === 1 && totals[0]!.expenseSen < 0
 
   const active = KEYS.filter((key) => filters[key] !== '').length
   const chosen = active - (filters.q === '' ? 0 : 1)
@@ -67,7 +75,7 @@ export function RecordsPage() {
             <div className="filter-result" role="status">
               <p>
                 共 {filtered.length} 笔
-                <small>{expenseSen < 0 ? '净退款' : '支出'} {rm(Math.abs(expenseSen))} · 收入 {rm(incomeSen)}</small>
+                <small>{refunded ? '净退款' : '支出'} {listOf('expenseSen')} · 收入 {listOf('incomeSen')}</small>
               </p>
               <button type="button" onClick={() => change(EMPTY_FILTERS)}>清除条件</button>
             </div>
@@ -82,7 +90,10 @@ export function RecordsPage() {
 }
 
 function FilterPanel({ filters, change }: { filters: Filters; change: (changes: Partial<Filters>) => void }) {
-  const { accounts, categories, trips, people } = useLedger()
+  const { accounts, categories, trips, people, currencies } = useLedger()
+  // 有几种货币时，金额不分货币，照数字比较。
+  const only = (filters.currency as Currency) || (currencies.length === 1 ? currencies[0]! : null)
+  const unit = only ? `（${CURRENCIES[only].symbol}）` : ''
   const thisMonth = monthRange(monthOf(todayInMalaysia()))
   const lastMonth = monthRange(addMonths(monthOf(todayInMalaysia()), -1))
   const isRange = (range: { from: string; to: string }) => filters.from === range.from && filters.to === range.to
@@ -116,6 +127,7 @@ function FilterPanel({ filters, change }: { filters: Filters; change: (changes: 
         ))}
         {select('账户', 'account', named(accounts))}
         {select('类型', 'type', TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>))}
+        {currencies.length > 1 && select('货币', 'currency', currencies.map((c) => <option key={c} value={c}>{CURRENCIES[c].label}</option>))}
         {people.length > 0 && select('朋友', 'person', named(people))}
         {trips.length > 0 && select('出行', 'trip', named(trips))}
       </div>
@@ -126,10 +138,10 @@ function FilterPanel({ filters, change }: { filters: Filters; change: (changes: 
         <label className="field">到哪天
           <input type="date" value={filters.to} min={filters.from || undefined} onChange={(event) => change({ to: event.target.value })} />
         </label>
-        <label className="field">最少（RM）
+        <label className="field">最少{unit}
           <input inputMode="decimal" autoComplete="off" value={filters.min} onChange={(event) => change({ min: event.target.value })} />
         </label>
-        <label className="field">最多（RM）
+        <label className="field">最多{unit}
           <input inputMode="decimal" autoComplete="off" value={filters.max} onChange={(event) => change({ max: event.target.value })} />
         </label>
       </div>

@@ -44,8 +44,8 @@ const find = async (id: string) => debtsOf(await all(), TODAY).find((d) => d.tx.
 /** TNG、Grab、现金、总额、朋友欠我、我欠朋友。 */
 async function row() {
   const b = await balances()
-  const totals = debtTotals(debtsOf(await all(), TODAY))
-  return [b.get('tng'), b.get('grab'), b.get('cash'), disposableTotal(await db.accounts.toArray(), b),
+  const totals = debtTotals(debtsOf(await all(), TODAY), 'MYR')
+  return [b.get('tng'), b.get('grab'), b.get('cash'), disposableTotal(await db.accounts.toArray(), b, 'MYR'),
     totals.owedToMeSen, totals.iOweSen]
 }
 
@@ -65,10 +65,10 @@ it('SPEC 6.2 完整算例，每一步都相同', async () => {
   expect(await row()).toEqual([3000, 5000, 5000, 13000, 4000, 0])
   await createEntry(db, 'g', spend({ payerName: '小美' }), NOW)
   expect(await row()).toEqual([3000, 5000, 5000, 13000, 4000, 3000])
-  expect(monthSummary(await all(), '2027-01')).toEqual({ expenseSen: 7000, incomeSen: 0 })
+  expect(monthSummary(await all(), '2027-01', 'MYR')).toEqual({ expenseSen: 7000, incomeSen: 0 })
   await createRepay(db, 'h', 'g', repay({ amountSen: 3000 }), NOW)
   expect(await row()).toEqual([0, 5000, 5000, 10000, 4000, 0])
-  expect(monthSummary(await all(), '2027-01')).toEqual({ expenseSen: 7000, incomeSen: 0 })
+  expect(monthSummary(await all(), '2027-01', 'MYR')).toEqual({ expenseSen: 7000, incomeSen: 0 })
 })
 
 describe('欠款和还款', () => {
@@ -152,7 +152,7 @@ describe('朋友帮我付', () => {
     expect(await row()).toEqual([6000, 5000, 10000, 21000, 0, 3000])
     await updateEntry(db, 'e', spend({ payerName: '阿明', amountSen: 2500 }), NOW)
     expect(await row()).toEqual([6000, 5000, 10000, 21000, 0, 2500])
-    expect(monthSummary(await all(), '2027-01').expenseSen).toBe(2500)
+    expect(monthSummary(await all(), '2027-01', 'MYR').expenseSen).toBe(2500)
     expect(await db.settings.get('main')).toMatchObject({ lastExpenseAccountId: null })
   })
 
@@ -175,7 +175,7 @@ describe('朋友帮我付', () => {
     expect(await row()).toEqual([7000, 5000, 10000, 22000, 0, 3000])
     await setForgiven(db, 'e', true, NOW)
     expect((await row())[5]).toBe(0)
-    expect(monthSummary(await all(), '2027-01').expenseSen).toBe(2000)
+    expect(monthSummary(await all(), '2027-01', 'MYR').expenseSen).toBe(2000)
     // 改成自己付以后，「不用还了」不会留着。
     await updateEntry(db, 'e', spend(), NOW)
     expect(await db.transactions.get('e')).toMatchObject({ personId: null, forgivenAt: null })
@@ -189,7 +189,7 @@ describe('账单有朋友的份', () => {
     await createSplitEntry(db, 'e', spend({ amountSen: 10000 }), shares, NOW)
     await createSplitEntry(db, 'e', spend({ amountSen: 10000 }), shares, NOW)
     expect(await row()).toEqual([6000, 5000, 0, 11000, 7000, 0])
-    expect(monthSummary(await all(), '2027-01').expenseSen).toBe(3000)
+    expect(monthSummary(await all(), '2027-01', 'MYR').expenseSen).toBe(3000)
     await trashTransaction(db, 'e', NOW)
     expect(await row()).toEqual([6000, 5000, 3000, 14000, 7000, 0])
     await purgeTransaction(db, 'e', NOW)
@@ -281,7 +281,7 @@ it('随机操作后：余额、欠款都等于逐笔加减，还款从不超额�
         expect(left.get(d.tx.id)).toBeGreaterThanOrEqual(0)
         expect(d.leftSen).toBe(d.tx.forgivenAt === null ? left.get(d.tx.id) : 0)
       }
-      expect(monthSummary(live, '2027-01').incomeSen).toBe(0)
+      expect(monthSummary(live, '2027-01', 'MYR').incomeSen).toBe(0)
     }
     const before = [await all(), await db.people.toArray()]
     await restoreBackup(db, await readBackup((await createBackup(db, 'test', NOW)).text))

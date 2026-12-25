@@ -1,5 +1,6 @@
 import type { TransactionType } from '../db/types'
 import { feeLast } from '../domain/ledger'
+import { CURRENCIES, type Currency } from '../domain/currency'
 import { formatSen } from '../domain/money'
 import type { LedgerData } from './schema'
 
@@ -7,7 +8,7 @@ const TYPES: Record<TransactionType, string> = {
   expense: '支出', income: '收入', transfer: '转账', refund: '退款', adjustment: '余额调整',
   lend: '朋友欠我', borrow: '我欠朋友', repay: '还款',
 }
-const HEADER = ['日期', '类型', '金额', '分类', '账户', '转入账户', '出去玩', '出行', '朋友', '备注']
+const HEADER = ['日期', '类型', '金额', '货币', '分类', '账户', '转入账户', '出去玩', '出行', '朋友', '备注', '收到或抵掉的金额', '收到或抵掉的货币']
 
 /** 用户写的文字：以 = + - @ 开头时加上单引号，免得 Excel 当成公式执行。 */
 function textCell(value: string): string {
@@ -25,6 +26,12 @@ export function createCsv(data: Pick<LedgerData, 'accounts' | 'categories' | 'tr
     [ReturnType<typeof names>, ReturnType<typeof names>, ReturnType<typeof names>, ReturnType<typeof names>]
   const byId = new Map(data.transactions.map((t) => [t.id, t]))
 
+  const currencies = new Map(data.accounts.map((a) => [a.id, a.currency]))
+  const plain = (sen: number) => formatSen(sen).replaceAll(',', '')
+  /** 两边货币不同的转账和还款，另一边是多少。 */
+  const counter = (sen: number | null, currency: Currency | undefined) =>
+    (sen === null || !currency ? ['', ''] : [plain(sen), CURRENCIES[currency].name])
+
   const rows = data.transactions
     .filter((t) => t.deletedAt === null)
     .sort((a, b) => (a.date === b.date ? a.createdAt - b.createdAt || feeLast(a, b) : a.date < b.date ? -1 : 1))
@@ -33,9 +40,10 @@ export function createCsv(data: Pick<LedgerData, 'accounts' | 'categories' | 'tr
       const source = (t.originalTransactionId && byId.get(t.originalTransactionId)) || t
       const spending = t.type === 'repay' ? t : source
       return [
-        t.date, TYPES[t.type], formatSen(t.amountSen).replaceAll(',', ''),
+        t.date, TYPES[t.type], plain(t.amountSen), CURRENCIES[t.currency].name,
         ...[category(spending.categoryId), account(t.accountId), account(t.toAccountId), spending.isOuting ? '是' : '',
           trip(spending.tripId), person(source.personId), t.note].map(textCell),
+        ...counter(t.counterSen, t.type === 'transfer' ? currencies.get(t.toAccountId!) : source.currency),
       ].join(',')
     })
   return `\uFEFF${[HEADER.join(','), ...rows].join('\r\n')}\r\n`

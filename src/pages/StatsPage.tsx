@@ -4,8 +4,9 @@ import { CategoryBars } from '../components/CategoryBars'
 import { Icon } from '../components/Icon'
 import { Page } from '../components/Page'
 import { TrendChart } from '../components/TrendChart'
+import { CURRENCIES, type Currency } from '../domain/currency'
 import { monthOf, todayInMalaysia } from '../domain/date'
-import { summarize } from '../domain/ledger'
+import { expenseTotals, spendingCurrencies, summarize } from '../domain/ledger'
 import { addMonths, categoryTotals, monthRange, tripRecords } from '../domain/stats'
 import { Peek } from '../themes/art'
 import { useLedger } from '../ui/LedgerContext'
@@ -16,12 +17,22 @@ const SHOWN_TRIPS = 3
 
 /** 月份放在网址里，看完明细返回时不会变。 */
 export function StatsPage() {
-  const { transactions, transactionById, tripById, rm } = useLedger()
+  const { transactions, transactionById, tripById, mainCurrency, money, moneyList } = useLedger()
   const [params, setParams] = useSearchParams()
   const thisMonth = monthOf(todayInMalaysia())
   const asked = params.get('month') ?? ''
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) && asked < thisMonth ? asked : thisMonth
-  const show = (next: string) => setParams(next === thisMonth ? {} : { month: next }, { replace: true })
+  // 每次只看一种货币；只用一种时不显示选择。
+  const choices = useMemo(() => {
+    const used = spendingCurrencies(transactions, mainCurrency)
+    return used.includes(mainCurrency) ? used : [mainCurrency, ...used]
+  }, [transactions, mainCurrency])
+  const currency = choices.find((c) => c === params.get('currency')) ?? mainCurrency
+  const rm = (sen: number) => money(sen, currency)
+  const go = (nextMonth: string, nextCurrency: Currency) => setParams({
+    ...(nextMonth !== thisMonth && { month: nextMonth }), ...(nextCurrency !== mainCurrency && { currency: nextCurrency }),
+  }, { replace: true })
+  const show = (next: string) => go(next, currency)
 
   const byMonth = useMemo(() => {
     const groups = new Map<string, typeof transactions>()
@@ -35,23 +46,23 @@ export function StatsPage() {
   }, [transactions])
   const trips = useMemo(() => [...tripRecords(transactions, transactionById)]
     .map(([id, records]) => ({
-      id, sen: summarize(records).expenseSen, last: records.reduce((max, t) => (t.date > max ? t.date : max), ''),
+      id, totals: expenseTotals(records, mainCurrency), last: records.reduce((max, t) => (t.date > max ? t.date : max), ''),
     }))
-    .sort((a, b) => (a.last < b.last ? 1 : -1)), [transactions, transactionById])
+    .sort((a, b) => (a.last < b.last ? 1 : -1)), [transactions, transactionById, mainCurrency])
 
   const records = byMonth.get(month) ?? []
-  const { expenseSen, incomeSen } = summarize(records)
+  const { expenseSen, incomeSen } = summarize(records, currency)
   const balanceSen = incomeSen - expenseSen
-  const expenses = categoryTotals(records, 'expense', transactionById)
-  const incomes = categoryTotals(records, 'income', transactionById)
+  const expenses = categoryTotals(records, 'expense', transactionById, currency)
+  const incomes = categoryTotals(records, 'income', transactionById, currency)
   // 图停在最近 6 个月；看更早的月份时才往前移。
   const last = month > addMonths(thisMonth, -TREND_MONTHS) ? thisMonth : month
   const trend = Array.from({ length: TREND_MONTHS }, (_, i) => {
     const m = addMonths(last, i - TREND_MONTHS + 1)
-    return { month: m, ...summarize(byMonth.get(m) ?? []) }
+    return { month: m, ...summarize(byMonth.get(m) ?? [], currency) }
   })
   const range = monthRange(month)
-  const linkTo = (category: string) => `/records?${new URLSearchParams({ category, ...range })}`
+  const linkTo = (category: string) => `/records?${new URLSearchParams({ category, ...range, ...(choices.length > 1 && { currency }) })}`
 
   return (
     <Page title="统计">
@@ -61,6 +72,13 @@ export function StatsPage() {
         <button type="button" className="icon-button" aria-label="下个月" disabled={month === thisMonth}
           onClick={() => show(addMonths(month, 1))}><Icon name="chevron" /></button>
       </div>
+      {choices.length > 1 && (
+        <div className="chips stats-currency" role="group" aria-label="货币">
+          {choices.map((c) => (
+            <button key={c} type="button" aria-pressed={c === currency} onClick={() => go(month, c)}>{CURRENCIES[c].label}</button>
+          ))}
+        </div>
+      )}
       <div className="perch">
         <Peek mood={balanceSen < 0 ? 'worry' : 'happy'} />
         <dl className="month month-3">
@@ -72,18 +90,18 @@ export function StatsPage() {
 
       <section aria-label="支出分类">
         <div className="section-title"><h2>钱花在哪</h2></div>
-        {expenses.length === 0 ? <p className="muted">这个月还没有支出。</p> : <CategoryBars totals={expenses} linkTo={linkTo} />}
+        {expenses.length === 0 ? <p className="muted">这个月还没有支出。</p> : <CategoryBars totals={expenses} currency={currency} linkTo={linkTo} />}
       </section>
       {incomes.length > 0 && (
         <section aria-label="收入分类">
           <div className="section-title"><h2>收入来源</h2></div>
-          <CategoryBars totals={incomes} linkTo={linkTo} />
+          <CategoryBars totals={incomes} currency={currency} linkTo={linkTo} />
         </section>
       )}
 
       <section aria-label="每月变化">
         <div className="section-title"><h2>每月变化</h2></div>
-        <TrendChart months={trend} selected={month} onSelect={show} />
+        <TrendChart months={trend} currency={currency} selected={month} onSelect={show} />
       </section>
 
       {trips.length > 0 && (
@@ -93,9 +111,9 @@ export function StatsPage() {
             {trips.length > SHOWN_TRIPS && <Link to="/trips">查看全部</Link>}
           </div>
           <div className="panel">
-            {trips.slice(0, SHOWN_TRIPS).map(({ id, sen }) => (
+            {trips.slice(0, SHOWN_TRIPS).map(({ id, totals }) => (
               <Link key={id} className="row" to={`/trips/${id}`}>
-                <span className="row-text">{tripById.get(id)!.name}</span><span className="money">{rm(sen)}</span>
+                <span className="row-text">{tripById.get(id)!.name}</span><span className="money">{moneyList(totals)}</span>
               </Link>
             ))}
           </div>

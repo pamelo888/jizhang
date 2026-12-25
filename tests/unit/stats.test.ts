@@ -7,7 +7,7 @@ import {
 
 let count = 0
 const tx = (changes: Partial<Transaction>): Transaction => ({
-  id: `t${count++}`, type: 'expense', amountSen: 1000, date: '2027-01-10', accountId: 'tng', toAccountId: null,
+  id: `t${count++}`, type: 'expense', amountSen: 1000, currency: 'MYR', counterSen: null, date: '2027-01-10', accountId: 'tng', toAccountId: null,
   categoryId: 'eat', isOuting: false, tripId: null, personId: null, splitExpenseId: null, forgivenAt: null,
   originalTransactionId: null, parentTransferId: null, note: '', photoIds: [], deletedAt: null, createdAt: count, updatedAt: 0,
   ...changes,
@@ -17,7 +17,7 @@ const label: Record<string, string> = {
   tng: 'TNG', cash: '现金', eat: '吃', car: '交通', play: '玩', salary: '工资', trip: '槟城旅行', ming: '阿明',
 }
 const lookup = (id: string | null) => label[id ?? '']
-const names: Names = { account: lookup, category: lookup, trip: lookup, person: lookup }
+const names: Names = { account: lookup, category: lookup, trip: lookup, person: lookup, currency: () => 'MYR' }
 const filter = (all: Transaction[], changes: Partial<Filters>) =>
   filterTransactions(all, { ...EMPTY_FILTERS, ...changes }, byId(all), names)
 
@@ -47,12 +47,12 @@ const back = tx({ type: 'refund', categoryId: null, originalTransactionId: 'food
 describe('出行花费', () => {
   it('SPEC 4.16：整趟 RM110，跨月也算', () => {
     const records = tripRecords(all, byId(all)).get('trip')!
-    expect(summarize(records)).toEqual({ expenseSen: 11000, incomeSen: 0 })
-    expect(categoryTotals(records, 'expense', byId(all)).map((c) => [c.categoryId, c.sen])).toEqual([['eat', 6000], ['play', 3000], ['car', 2000]])
+    expect(summarize(records, 'MYR')).toEqual({ expenseSen: 11000, incomeSen: 0 })
+    expect(categoryTotals(records, 'expense', byId(all), 'MYR').map((c) => [c.categoryId, c.sen])).toEqual([['eat', 6000], ['play', 3000], ['car', 2000]])
   })
   it('减去隔月的退款', () => {
     const more = [...all, back]
-    expect(summarize(tripRecords(more, byId(more)).get('trip')!).expenseSen).toBe(10000)
+    expect(summarize(tripRecords(more, byId(more)).get('trip')!, 'MYR').expenseSen).toBe(10000)
   })
 })
 
@@ -60,15 +60,15 @@ describe('分类统计', () => {
   it('净退款的分类没有占比，其余占比加起来是 1', () => {
     const more = [...all, back]
     const february = more.filter((t) => t.date.startsWith('2027-02'))
-    expect(categoryTotals(february, 'expense', byId(more))).toEqual([
+    expect(categoryTotals(february, 'expense', byId(more), 'MYR')).toEqual([
       { categoryId: 'play', sen: 3000, share: 1 }, { categoryId: 'eat', sen: -1000, share: null },
     ])
-    const january = categoryTotals(more.filter((t) => t.date.startsWith('2027-01')), 'expense', byId(more))
+    const january = categoryTotals(more.filter((t) => t.date.startsWith('2027-01')), 'expense', byId(more), 'MYR')
     expect(january.reduce((sum, c) => sum + c.share!, 0)).toBeCloseTo(1)
-    expect(january.reduce((sum, c) => sum + c.sen, 0)).toBe(monthSummary(more, '2027-01').expenseSen)
+    expect(january.reduce((sum, c) => sum + c.sen, 0)).toBe(monthSummary(more, '2027-01', 'MYR').expenseSen)
   })
   it('收入另外算', () => {
-    expect(categoryTotals(all, 'income', byId(all))).toEqual([{ categoryId: 'salary', sen: 200_000, share: 1 }])
+    expect(categoryTotals(all, 'income', byId(all), 'MYR')).toEqual([{ categoryId: 'salary', sen: 200_000, share: 1 }])
   })
 })
 
@@ -77,8 +77,8 @@ describe('筛选', () => {
     const more = [...all, back]
     for (const month of ['2027-01', '2027-02']) {
       const inMonth = more.filter((t) => t.date.startsWith(month))
-      for (const { categoryId, sen } of categoryTotals(inMonth, 'expense', byId(more))) {
-        expect(summarize(filter(more, { category: categoryId, ...monthRange(month) })).expenseSen).toBe(sen)
+      for (const { categoryId, sen } of categoryTotals(inMonth, 'expense', byId(more), 'MYR')) {
+        expect(summarize(filter(more, { category: categoryId, ...monthRange(month) }), 'MYR').expenseSen).toBe(sen)
       }
     }
   })

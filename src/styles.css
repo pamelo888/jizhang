@@ -287,6 +287,18 @@ main { max-width: 720px; margin: 0 auto; padding: 12px var(--gutter) 32px; }
 .setup-name button { flex: none; padding: 0 8px; }
 .setup { padding-top: 16px; }
 .balance-input { display: flex; align-items: center; gap: 8px; }
+/* 多种货币 */
+.other-totals { max-width: calc(100% - var(--home-space)); display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 6px; }
+.other-totals li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 18px; font-variant-numeric: tabular-nums; }
+.other-totals small { font-size: 14px; }
+.other-months { display: grid; gap: 4px; margin-top: 8px; padding: 0 16px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.other-months li { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.chip-unit { margin-left: 6px; color: var(--muted); }
+.stats-currency { margin-bottom: 14px; }
+fieldset:disabled .chips { opacity: 0.55; }
+.balance-input > span { flex: none; }
+.balance-input select { flex: none; width: auto; }
+
 .balance-input button { flex: none; width: 46px; padding: 0; font-size: 20px; }
 .balance-input button[aria-pressed='true'] { border-color: var(--danger); color: var(--danger); }
 

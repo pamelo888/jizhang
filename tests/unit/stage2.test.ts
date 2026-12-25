@@ -48,9 +48,9 @@ const dump = async (): Promise<Record<string, unknown[]>> => {
 async function row() {
   const accounts = await db.accounts.toArray()
   const b = accountBalances(accounts, await db.transactions.toArray())
-  return [b.get('tng'), b.get('grab'), b.get('cash'), b.get('bank'), disposableTotal(accounts, b)]
+  return [b.get('tng'), b.get('grab'), b.get('cash'), b.get('bank'), disposableTotal(accounts, b, 'MYR')]
 }
-const month = async (m: string) => monthSummary(await db.transactions.toArray(), m)
+const month = async (m: string) => monthSummary(await db.transactions.toArray(), m, 'MYR')
 
 it('SPEC 6.1 完整算例，每一步都相同', async () => {
   expect(await row()).toEqual([6000, 5000, 10000, 100000, 21000])

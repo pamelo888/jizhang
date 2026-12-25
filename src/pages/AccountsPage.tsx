@@ -11,7 +11,7 @@ export function AccountsPage() {
       {items.map((a) => (
         <Link key={a.id} className="row" to={`/accounts/${a.id}`}>
           <span className="row-text"><span>{a.name}</span>{!a.includeInDisposable && <small>不计入可支配总额</small>}</span>
-          <span className="money">{amount(balances.get(a.id)!)}</span>
+          <span className="money">{amount(balances.get(a.id)!, a.currency)}</span>
         </Link>
       ))}
     </div>

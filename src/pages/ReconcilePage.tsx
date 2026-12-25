@@ -6,6 +6,7 @@ import { BalanceInput } from '../components/BalanceInput'
 import { FormError, Page } from '../components/Page'
 import { db } from '../db/db'
 import type { Account } from '../db/types'
+import { CURRENCIES } from '../domain/currency'
 import { parseBalance } from '../domain/money'
 import { useLedger } from '../ui/LedgerContext'
 import { useGoBack } from '../ui/navigation'
@@ -21,7 +22,8 @@ export function ReconcilePage() {
 }
 
 function ReconcileForm({ account }: { account: Account }) {
-  const { balances, rm } = useLedger()
+  const { balances, money } = useLedger()
+  const rm = (sen: number) => money(sen, account.currency)
   const [recordId] = useState(() => crypto.randomUUID())
   const [text, setText] = useState('')
   const [confirming, setConfirming] = useState(false)
@@ -54,7 +56,7 @@ function ReconcileForm({ account }: { account: Account }) {
         <dl className="status-list"><div><dt>App 里的余额</dt><dd>{rm(balance)}</dd></div></dl>
         <div className="field">
           <span>现在实际有多少</span>
-          <BalanceInput id="actual" label="实际余额" value={text}
+          <BalanceInput id="actual" label="实际余额" unit={<span aria-hidden="true">{CURRENCIES[account.currency].symbol}</span>} value={text}
             onChange={(value) => { setText(value); setConfirming(false); setError(null) }} />
         </div>
         {confirming && difference !== 0 && (

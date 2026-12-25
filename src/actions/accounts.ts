@@ -1,8 +1,9 @@
 import type { LedgerDB } from '../db/db'
 import type { Account } from '../db/types'
+import { CURRENCY_CODES, type Currency } from '../domain/currency'
 import { checkRecordDate, todayInMalaysia } from '../domain/date'
 import { accountBalances } from '../domain/ledger'
-import { formatRM, MAX_AMOUNT_SEN } from '../domain/money'
+import { formatMoney, MAX_AMOUNT_SEN } from '../domain/money'
 import { cleanName, ledgerWrite, rule } from './core'
 
 export const ACCOUNT_COLORS = ['#1f6fb5', '#c98a00', '#2c7a55', '#7a5fd0', '#c2543f', '#2f7f92', '#6b7280']
@@ -13,6 +14,8 @@ export interface AccountInput {
   openingDate: string
   includeInDisposable: boolean
   color: string
+  /** 不填时，新账户用主要货币，旧账户不变。 */
+  currency?: Currency
 }
 
 function checkOpening(input: Pick<AccountInput, 'openingBalanceSen' | 'openingDate'>, now: number) {
@@ -31,10 +34,13 @@ async function insert(db: LedgerDB, id: string, input: AccountInput, now: number
   const name = cleanName(input.name, '账户')
   checkOpening(input, now)
   await checkNameFree(db, name)
+  const currency = input.currency ?? (await db.settings.get('main'))!.mainCurrency
+  rule(CURRENCY_CODES.includes(currency), '请选择货币')
   const last = await db.accounts.orderBy('sortOrder').last()
   await db.accounts.add({
     id,
     name,
+    currency,
     openingBalanceSen: input.openingBalanceSen,
     openingDate: input.openingDate,
     includeInDisposable: input.includeInDisposable,
@@ -54,14 +60,16 @@ export function createAccount(db: LedgerDB, id: string, input: AccountInput, now
   })
 }
 
-/** 首次设置：一次写入全部账户。 */
+/** 首次设置：选好主要货币，一次写入全部账户。 */
 export function setUpAccounts(
-  db: LedgerDB, inputs: Pick<AccountInput, 'name' | 'openingBalanceSen'>[], now = Date.now(),
+  db: LedgerDB, inputs: Pick<AccountInput, 'name' | 'openingBalanceSen' | 'currency'>[], now = Date.now(),
+  mainCurrency: Currency = 'MYR',
 ): Promise<void> {
   return ledgerWrite(db, now, async () => {
     rule(inputs.length > 0, '至少要有一个账户')
     // 另一个窗口已经设置过时，不重复建立。
     if ((await db.accounts.count()) > 0) return
+    await db.settings.update('main', { mainCurrency })
     for (const [index, input] of inputs.entries()) {
       await insert(db, crypto.randomUUID(), {
         ...input,
@@ -85,15 +93,17 @@ export function updateAccount(db: LedgerDB, id: string, input: AccountInput, now
     rule(account, '这个账户已经不存在')
     const name = cleanName(input.name, '账户')
     await checkNameFree(db, name, id)
-    const openingChanged =
+    const currency = input.currency ?? account.currency
+    const openingChanged = currency !== account.currency ||
       input.openingBalanceSen !== account.openingBalanceSen || input.openingDate !== account.openingDate
     if (openingChanged) {
-      rule(account.archivedAt === null, '这个账户已归档，要先恢复才能改余额')
+      rule(account.archivedAt === null, '这个账户已归档，要先恢复才能改货币和余额')
       checkOpening(input, now)
-      rule(!(await accountHasRecords(db, id)), '已经有记录的账户，不能改初始余额和开始日期')
+      rule(!(await accountHasRecords(db, id)), '已经有记录的账户，不能改货币、初始余额和开始日期')
     }
     const changes: Partial<Account> = {
       name,
+      currency,
       openingBalanceSen: input.openingBalanceSen,
       openingDate: input.openingDate,
       includeInDisposable: input.includeInDisposable,
@@ -117,7 +127,7 @@ export function archiveAccount(db: LedgerDB, id: string, now = Date.now()): Prom
     if (account.archivedAt !== null) return
     await checkNotLast(db, id)
     const balance = accountBalances([account], await db.transactions.toArray()).get(id)!
-    rule(balance === 0, `还有 ${formatRM(balance)}，余额为 0 才能归档`)
+    rule(balance === 0, `还有 ${formatMoney(balance, account.currency)}，余额为 0 才能归档`)
     await db.accounts.update(id, { archivedAt: now, updatedAt: now })
   })
 }

@@ -90,6 +90,17 @@ export class LedgerDB extends Dexie {
       await cycles.clear()
       await cycles.bulkAdd(split)
     })
+    // 加入多种货币。之前的账全部是 RM。
+    this.version(5).stores({
+      budgetCycles: 'id, &[currency+scope+effectiveFrom]',
+      budgets: 'id, &[currency+scope+effectiveFrom]',
+    }).upgrade(async (tx) => {
+      for (const name of ['accounts', 'budgetCycles', 'budgets']) {
+        await tx.table(name).toCollection().modify({ currency: 'MYR' })
+      }
+      await tx.table('transactions').toCollection().modify({ currency: 'MYR', counterSen: null })
+      await tx.table('settings').toCollection().modify({ mainCurrency: 'MYR' })
+    })
     this.on('populate', () => this.writePresets())
     releaseWhenFrozen(this)
   }

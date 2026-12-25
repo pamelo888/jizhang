@@ -78,7 +78,7 @@ function RecordDetails({ id }: { id: string | undefined }) {
         <section>
           <div className="section-title">
             <h2>退款</h2>
-            <span className="muted">已退 {ledger.rm(sumSen(refunds))}，还能退 {ledger.rm(refundLeft)}</span>
+            <span className="muted">已退 {ledger.money(sumSen(refunds), tx.currency)}，还能退 {ledger.money(refundLeft, tx.currency)}</span>
           </div>
           <div className="panel">{refunds.map((r) => <RecordRow key={r.id} tx={r} showDate={dayLabel(r.date)} />)}</div>
         </section>
@@ -89,7 +89,7 @@ function RecordDetails({ id }: { id: string | undefined }) {
           <div className="section-title">
             <h2>还款</h2>
             <span className="muted">
-              {tx.forgivenAt !== null ? '不用还了' : debt.leftSen === 0 ? '已还清' : `已还 ${ledger.rm(debt.paidSen)}，还剩 ${ledger.rm(debt.leftSen)}`}
+              {tx.forgivenAt !== null ? '不用还了' : debt.leftSen === 0 ? '已还清' : `已还 ${ledger.money(debt.paidSen, tx.currency)}，还剩 ${ledger.money(debt.leftSen, tx.currency)}`}
             </span>
           </div>
           {repays.length > 0 && (
@@ -131,7 +131,7 @@ function RecordDetails({ id }: { id: string | undefined }) {
   )
 
   function fieldsOf(record: Transaction): [string, ReactNode][] {
-    const { accountById, categoryById, tripById, personById, transactionById, transactions, rm } = ledger
+    const { accountById, categoryById, tripById, personById, transactionById, transactions, money } = ledger
     const name = (accountId: string | null) => {
       const account = accountId ? accountById.get(accountId) : undefined
       return account && `${account.name}${account.archivedAt !== null ? '（已归档）' : ''}`
@@ -140,19 +140,24 @@ function RecordDetails({ id }: { id: string | undefined }) {
     if (record.type === 'transfer') {
       const fee = transactions.find((t) => t.parentTransferId === record.id)
       rows.push(['从', name(record.accountId)], ['到', name(record.toAccountId)])
-      if (fee) rows.push(['手续费', rm(fee.amountSen)])
+      if (record.counterSen !== null) {
+        rows.push(['转出', money(record.amountSen, record.currency)],
+          ['收到', money(record.counterSen, accountById.get(record.toAccountId!)!.currency)])
+      }
+      if (fee) rows.push(['手续费', money(fee.amountSen, fee.currency)])
     } else {
       if (record.type === 'refund') {
         const original = transactionById.get(record.originalTransactionId!)!
         rows.push(['原来的支出', (
-          <Link to={`/records/${original.id}`}>{describe(original, ledger).title} {rm(original.amountSen)}</Link>
+          <Link to={`/records/${original.id}`}>{describe(original, ledger).title} {money(original.amountSen, original.currency)}</Link>
         )])
       } else if (record.type === 'repay') {
         const original = transactionById.get(record.originalTransactionId!)!
         const person = personById.get(original.personId!)!.name
         rows.push(['原来的欠款', (
-          <Link to={`/records/${original.id}`}>{original.type === 'lend' ? `${person}欠我` : `我欠${person}`} {rm(original.amountSen)}</Link>
+          <Link to={`/records/${original.id}`}>{original.type === 'lend' ? `${person}欠我` : `我欠${person}`} {money(original.amountSen, original.currency)}</Link>
         )])
+        if (record.counterSen !== null) rows.push(['抵掉', money(record.counterSen, original.currency)])
       } else if (record.categoryId) {
         rows.push(['分类', categoryById.get(record.categoryId)?.name])
       }

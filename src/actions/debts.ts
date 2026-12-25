@@ -1,10 +1,9 @@
 import type { LedgerDB } from '../db/db'
-import { isDebt } from '../domain/debts'
-import { sumSen } from '../domain/ledger'
+import { isDebt, sumSettled } from '../domain/debts'
 import { ledgerWrite, rule } from './core'
 import { findOrCreatePerson } from './people'
 import {
-  checkAccountActive, checkBasics, checkDebtAgainstRepays, checkRepayFits, getEditable, NO_LINKS, repaysFor,
+  checkAccountActive, checkBasics, currencyOf, checkDebtAgainstRepays, checkRepayFits, getEditable, NO_LINKS, repaysFor,
 } from './transactions'
 
 export interface DebtInput {
@@ -23,9 +22,10 @@ export function createDebt(db: LedgerDB, id: string, input: DebtInput, now = Dat
     const note = checkBasics(input, now)
     await checkAccountActive(db, input.accountId)
     const personId = await findOrCreatePerson(db, input.personName, now)
+    const currency = await currencyOf(db, input.accountId)
     const { type, amountSen, date, accountId } = input
     await db.transactions.add({
-      ...NO_LINKS, id, type, amountSen, date, accountId, personId, note, createdAt: now, updatedAt: now,
+      ...NO_LINKS, id, type, amountSen, currency, date, accountId, personId, note, createdAt: now, updatedAt: now,
     })
   })
 }
@@ -40,13 +40,17 @@ export function updateDebt(db: LedgerDB, id: string, input: DebtInput, now = Dat
       await checkAccountActive(db, accountId)
     }
     const personId = await findOrCreatePerson(db, input.personName, now)
-    await checkDebtAgainstRepays(db, before, { amountSen, date, personId })
-    await db.transactions.update(id, { amountSen, date, accountId, personId, note, updatedAt: now })
+    const currency = await currencyOf(db, accountId)
+    await checkDebtAgainstRepays(db, before, { amountSen, date, personId, currency })
+    await db.transactions.update(id, { amountSen, currency, date, accountId, personId, note, updatedAt: now })
   })
 }
 
 export interface RepayInput {
+  /** 账户进出多少，用账户的货币。 */
   amountSen: number
+  /** 抵掉多少欠款，用欠款的货币。两边货币不同时必填，相同时不用。 */
+  settledSen?: number | null
   date: string
   accountId: string
   note: string
@@ -60,10 +64,12 @@ export function createRepay(
     if (await db.transactions.get(id)) return
     const note = checkBasics(input, now)
     const { amountSen, date, accountId } = input
-    await checkRepayFits(db, { id, amountSen, date, originalTransactionId: debtId })
     await checkAccountActive(db, accountId)
+    const currency = await currencyOf(db, accountId)
+    const counterSen = await checkRepayFits(
+      db, { id, amountSen, currency, counterSen: input.settledSen ?? null, date, originalTransactionId: debtId })
     await db.transactions.add({
-      ...NO_LINKS, id, type: 'repay', amountSen, date, accountId, note,
+      ...NO_LINKS, id, type: 'repay', amountSen, currency, counterSen, date, accountId, note,
       originalTransactionId: debtId, createdAt: now, updatedAt: now,
     })
   })
@@ -74,12 +80,15 @@ export function updateRepay(db: LedgerDB, id: string, input: RepayInput, now = D
     const before = await getEditable(db, id, 'repay')
     const note = checkBasics(input, now)
     const { amountSen, date, accountId } = input
-    if (before.amountSen !== amountSen || before.date !== date || before.accountId !== accountId) {
-      await checkRepayFits(db, { ...before, amountSen, date })
+    const currency = await currencyOf(db, accountId)
+    let { counterSen } = before
+    if (before.amountSen !== amountSen || before.date !== date || before.accountId !== accountId
+      || (counterSen !== null && input.settledSen !== counterSen)) {
+      counterSen = await checkRepayFits(db, { ...before, amountSen, currency, counterSen: input.settledSen ?? null, date })
       await checkAccountActive(db, before.accountId)
       await checkAccountActive(db, accountId)
     }
-    await db.transactions.update(id, { amountSen, date, accountId, note, updatedAt: now })
+    await db.transactions.update(id, { amountSen, currency, counterSen, date, accountId, note, updatedAt: now })
   })
 }
 
@@ -89,7 +98,7 @@ export function setForgiven(db: LedgerDB, id: string, forgiven: boolean, now = D
     const debt = await db.transactions.get(id)
     rule(debt && debt.deletedAt === null && isDebt(debt), '这笔欠款已经不在了')
     if ((debt.forgivenAt !== null) === forgiven) return
-    if (forgiven) rule(sumSen(await repaysFor(db, id).toArray()) < debt.amountSen, '这笔欠款已经还清了')
+    if (forgiven) rule(sumSettled(await repaysFor(db, id).toArray()) < debt.amountSen, '这笔欠款已经还清了')
     await db.transactions.update(id, { forgivenAt: forgiven ? now : null, updatedAt: now })
   })
 }

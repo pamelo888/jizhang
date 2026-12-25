@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { Page } from '../../components/Page'
 import { todayInMalaysia } from '../../domain/date'
-import { debtsOf, isDebt, repaysOf } from '../../domain/debts'
+import { CURRENCIES } from '../../domain/currency'
+import { debtsOf, isDebt, repaysOf, sumSettled } from '../../domain/debts'
 import { refundsOf, sumSen } from '../../domain/ledger'
 import { useLedger } from '../../ui/LedgerContext'
 import { DebtForm } from './DebtForm'
-import { useDraft } from './fields'
+import { defaultAccountIn, useDraft } from './fields'
 import { IncomeExpenseForm } from './IncomeExpenseForm'
 import { RefundForm } from './RefundForm'
 import { RepayForm } from './RepayForm'
@@ -67,18 +68,29 @@ export function EditRecordPage() {
 
 export function NewRefundPage() {
   const { id } = useParams()
-  const { transactions } = useLedger()
+  const { transactions, activeAccounts } = useLedger()
   const [original] = useState(() => transactions.find((t) => t.id === id && t.type === 'expense'))
   const state = useDraft(undefined, original && original.amountSen - sumSen(refundsOf(transactions, original.id)))
   if (!original) return <Missing />
+  if (!activeAccounts.some((a) => a.currency === original.currency)) {
+    const { name } = CURRENCIES[original.currency]
+    return (
+      <Page title="记退款" back={`/records/${original.id}`}>
+        <p className="empty">还没有{name}账户可以收这笔退款。<Link to="/accounts/new">先添加一个</Link>，或把原来的支出金额改小。</p>
+      </Page>
+    )
+  }
   return <RefundForm expenseId={original.id} state={state} heading={<h1>记退款</h1>} />
 }
 
 export function NewRepayPage() {
   const { id } = useParams()
-  const { transactions } = useLedger()
+  const ledger = useLedger()
+  const { transactions, accountById } = ledger
   const [debt] = useState(() => transactions.find((t) => t.id === id && isDebt(t) && t.forgivenAt === null))
-  const state = useDraft(undefined, debt && debt.amountSen - sumSen(repaysOf(transactions, debt.id)))
+  // 没有同一种货币的账户时，剩下的欠款会填在「抵掉」那一栏，付多少要自己填。
+  const sameCurrency = debt && accountById.get(defaultAccountIn(ledger, debt.currency))!.currency === debt.currency
+  const state = useDraft(undefined, sameCurrency ? debt.amountSen - sumSettled(repaysOf(transactions, debt.id)) : undefined)
   if (!debt) return <Missing />
   return <RepayForm debtId={debt.id} state={state} heading={<h1>记还款</h1>} />
 }

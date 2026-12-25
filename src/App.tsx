@@ -16,6 +16,7 @@ import { BudgetPage, BudgetScopePage } from './pages/BudgetPage'
 import { AlbumPage } from './pages/AlbumPage'
 import { AccountsPage } from './pages/AccountsPage'
 import { EditRecordPage, NewRecordPage, NewRefundPage, NewRepayPage } from './pages/entry/EntryPages'
+import { CurrencyPage } from './pages/CurrencyPage'
 import { DebtsPage } from './pages/DebtsPage'
 import { DrivePage } from './pages/DrivePage'
 import { HomePage } from './pages/HomePage'
@@ -100,6 +101,7 @@ function Shell() {
           <Route path="/budget/:scope/edit" element={<BudgetEditPage />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/currency" element={<CurrencyPage />} />
           <Route path="/theme" element={<ThemePage />} />
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/categories/new" element={<CategoryEditPage />} />

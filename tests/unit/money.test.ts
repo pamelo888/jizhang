@@ -1,6 +1,6 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { formatRM, formatSen, MAX_AMOUNT_SEN, parseAmount, parseBalance } from '../../src/domain/money'
+import { formatMoney, formatSen, MAX_AMOUNT_SEN, parseAmount, parseBalance } from '../../src/domain/money'
 
 const ok = (sen: number) => ({ ok: true, sen })
 const fail = (error: string) => ({ ok: false, error })
@@ -76,8 +76,8 @@ describe('显示金额', () => {
   it.each([[0, '0.00'], [5, '0.05'], [1250, '12.50'], [-1250, '-12.50'], [-5, '-0.05'], [100_000, '1,000.00'], [999_999_999, '9,999,999.99']])(
     '%i → %s', (sen, text) => expect(formatSen(sen)).toBe(text))
   it('带 RM', () => {
-    expect(formatRM(21000)).toBe('RM210.00')
-    expect(formatRM(-500)).toBe('-RM5.00')
+    expect(formatMoney(21000, 'MYR')).toBe('RM210.00')
+    expect(formatMoney(-500, 'MYR')).toBe('-RM5.00')
   })
   it('不接受非整数仙', () => expect(() => formatSen(1.5)).toThrow())
 })

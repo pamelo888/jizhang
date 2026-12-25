@@ -19,6 +19,12 @@ export const periodLabel = ({ start, end }: { start: string; end: string }) =>
 export const scopeName = ({ categories }: Ledger, scope: Scope) =>
   categories.find((c) => c.systemKey === scope)!.name
 
+/** 主要货币的预算和周期；其他货币的设置留着，但不用。 */
+export const mainBudgets = ({ budgets, budgetCycles, mainCurrency }: Ledger) => ({
+  budgets: budgets.filter((b) => b.currency === mainCurrency),
+  budgetCycles: budgetCycles.filter((c) => c.currency === mainCurrency),
+})
+
 /** 一句话说明状态。 */
 export function budgetState(budget: BudgetPeriod, rm: (sen: number) => string): string {
   const { limitSen, usedSen, leftSen } = budget
@@ -46,6 +52,6 @@ async function findCrossed(before: Ledger): Promise<string> {
   return SCOPES.flatMap((scope) => {
     const [a, b] = [old[scope], now[scope]]
     if (!a || !b || budgetLevel(b) <= budgetLevel(a)) return []
-    return `「${scopeName(before, scope)}」的预算${budgetState(b, before.rm)}`
+    return `「${scopeName(before, scope)}」的预算${budgetState(b, before.mainMoney)}`
   }).join('。')
 }

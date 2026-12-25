@@ -8,7 +8,7 @@ import { useAction } from '../ui/Toast'
 
 export function AccountPage() {
   const { id } = useParams()
-  const { accountById, balances, transactions, rm } = useLedger()
+  const { accountById, balances, transactions, money } = useLedger()
   const { busy, error, run } = useAction()
   const account = accountById.get(id!)
   if (!account) return <Page title="账户" back="/"><p className="empty">这个账户已经不在了。</p></Page>
@@ -19,7 +19,7 @@ export function AccountPage() {
     <Page title={account.name} back="/">
       <section className="total">
         <p className="muted">余额{!account.includeInDisposable && '（不计入可支配总额）'}</p>
-        <p className="total-amount">{rm(balances.get(account.id)!)}</p>
+        <p className="total-amount">{money(balances.get(account.id)!, account.currency)}</p>
       </section>
       {archived && <p className="hint-box">这个账户已归档。首页和记账时不会出现，旧记录都还在。</p>}
       <div className="button-row record-actions">

@@ -16,7 +16,7 @@ export interface Description {
 
 /** 一笔记录怎么显示。`accountId` 是从哪个账户的角度看，转账要靠它分辨转出或转入。 */
 export function describe(tx: Transaction, ledger: Ledger, accountId?: string): Description {
-  const { categoryById, accountById, tripById, personById, transactionById } = ledger
+  const { money, categoryById, accountById, tripById, personById, transactionById } = ledger
   const accountName = (id: string | null) => (id && accountById.get(id)?.name) || ''
   const personName = (id: string | null) => (id && personById.get(id)?.name) || '朋友'
   const common = { linkId: tx.id }
@@ -25,7 +25,8 @@ export function describe(tx: Transaction, ledger: Ledger, accountId?: string): D
   switch (tx.type) {
     case 'transfer':
       return {
-        ...common, icon: '🔁', title: '转账', details: [`${account} → ${accountName(tx.toAccountId)}`, tx.note],
+        ...common, icon: '🔁', title: '转账', details: [`${account} → ${accountName(tx.toAccountId)}`, tx.counterSen === null ? ''
+          : `${money(tx.amountSen, tx.currency)} 换成 ${money(tx.counterSen, accountById.get(tx.toAccountId!)!.currency)}`, tx.note],
         sign: accountId === undefined ? '' : accountId === tx.accountId ? '-' : '+',
       }
     case 'refund': {
@@ -43,7 +44,8 @@ export function describe(tx: Transaction, ledger: Ledger, accountId?: string): D
       const person = personName(debt?.personId ?? null)
       const owedToMe = debt?.type === 'lend'
       return {
-        ...common, icon: '🤝', title: owedToMe ? `${person}还我` : `还给${person}`, details: [account, tx.note],
+        ...common, icon: '🤝', title: owedToMe ? `${person}还我` : `还给${person}`,
+        details: [account, tx.counterSen === null ? '' : `抵掉 ${money(tx.counterSen, debt!.currency)}`, tx.note],
         sign: owedToMe ? '+' : '-',
       }
     }

@@ -237,9 +237,9 @@ it('正式版 0.5.0 的账本升级后一笔不少，连接也还在', async () 
 
   const upgraded = new LedgerDB(name)
   expect(await upgraded.transactions.toArray()).toEqual(
-    data.transactions.map((t: object) => ({ ...t, photoIds: [] })).sort((a: any, b: any) => (a.id < b.id ? -1 : 1)))
+    data.transactions.map((t: object) => ({ ...t, photoIds: [], currency: 'MYR', counterSen: null })).sort((a: any, b: any) => (a.id < b.id ? -1 : 1)))
   expect(await upgraded.accounts.count()).toBe(data.accounts.length)
-  expect(await upgraded.settings.get('main')).toEqual(data.settings)
+  expect(await upgraded.settings.get('main')).toEqual({ ...data.settings, mainCurrency: 'MYR' })
   expect((await upgraded.drive.get('drive'))!.url).toBe(CODE)
   await expect(createBackup(upgraded, 'production')).resolves.toBeTruthy()
   await upgraded.delete()

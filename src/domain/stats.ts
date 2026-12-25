@@ -1,4 +1,5 @@
 import type { Transaction } from '../db/types'
+import type { Currency } from './currency'
 import { parseAmount } from './money'
 
 /** 统计、筛选和出行花费（SPEC 4.12、4.16）。收支合计一律用 ledger.ts 的 summarize。 */
@@ -32,10 +33,13 @@ export interface CategoryTotal {
   share: number | null
 }
 
-/** 各分类的收入或净支出，多的在前。 */
-export function categoryTotals(transactions: Transaction[], kind: 'expense' | 'income', byId: ById): CategoryTotal[] {
+/** 一种货币里，各分类的收入或净支出，多的在前。 */
+export function categoryTotals(
+  transactions: Transaction[], kind: 'expense' | 'income', byId: ById, currency: Currency,
+): CategoryTotal[] {
   const totals = new Map<string, number>()
   for (const t of transactions) {
+    if (t.currency !== currency) continue
     if (kind === 'income' ? t.type !== 'income' : t.type !== 'expense' && t.type !== 'refund') continue
     const id = spendingOf(t, byId).categoryId!
     totals.set(id, (totals.get(id) ?? 0) + (t.type === 'refund' ? -t.amountSen : t.amountSen))
@@ -62,7 +66,7 @@ export function tripRecords(transactions: Transaction[], byId: ById): Map<string
 
 /** 筛选条件，空白表示不限。都是文字，方便放进网址。 */
 export const EMPTY_FILTERS = {
-  q: '', type: '', account: '', category: '', outing: '', trip: '', person: '', from: '', to: '', min: '', max: '',
+  q: '', type: '', account: '', category: '', outing: '', trip: '', person: '', from: '', to: '', min: '', max: '', currency: '',
 }
 export type Filters = typeof EMPTY_FILTERS
 
@@ -71,6 +75,8 @@ export interface Names {
   category: (id: string | null) => string | undefined
   trip: (id: string | null) => string | undefined
   person: (id: string | null) => string | undefined
+  /** 账户的货币。 */
+  currency: (accountId: string | null) => Currency | undefined
 }
 
 /** 全部条件都符合才留下。金额没写完整时，当作不限。 */
@@ -92,6 +98,8 @@ export function filterTransactions(transactions: Transaction[], filters: Filters
     if (max !== null && size > max) return false
     const spending = spendingOf(t, byId)
     if (filters.category && spending.categoryId !== filters.category) return false
+    // 换钱的转账，两边的货币都算。
+    if (filters.currency && t.currency !== filters.currency && names.currency(t.toAccountId) !== filters.currency) return false
     if (filters.outing && !spending.isOuting) return false
     if (filters.trip && spending.tripId !== filters.trip) return false
     const person = personOf(t, byId)

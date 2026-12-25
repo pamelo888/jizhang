@@ -1,6 +1,8 @@
+import type { Currency } from '../domain/currency'
+
 /**
  * 数据模型，对应 SPEC 5.4。
- * `…Sen` 是整数仙；`date` 类是马来西亚日期 `YYYY-MM-DD`；`…At` 是 UTC 毫秒；没有值时用 null。
+ * `…Sen` 是整数，单位是该货币的百分之一（RM 就是仙）；`date` 类是马来西亚日期 `YYYY-MM-DD`；`…At` 是 UTC 毫秒；没有值时用 null。
  * 余额、欠款剩余、预算结转都不存储，每次从记录算出。
  */
 
@@ -12,6 +14,8 @@ interface Timestamps {
 export interface Account extends Timestamps {
   id: string
   name: string
+  /** 有记录后不能改。 */
+  currency: Currency
   openingBalanceSen: number
   openingDate: string
   includeInDisposable: boolean
@@ -52,6 +56,10 @@ export interface Transaction extends Timestamps {
   type: TransactionType
   /** 只有 adjustment 可以为负；任何类型都不能为 0。 */
   amountSen: number
+  /** `amountSen` 的货币。和账户一样；朋友帮我付的支出没有账户，所以每笔都存。 */
+  currency: Currency
+  /** 两边货币不同时，另一边的数字：转账是转入账户收到多少，还款是抵掉多少欠款。货币相同时为 null。 */
+  counterSen: number | null
   date: string
   /** 转账时为转出账户；朋友帮我付的支出为 null。 */
   accountId: string | null
@@ -83,9 +91,10 @@ export interface Trip extends Timestamps {
   name: string
 }
 
-/** 「吃」和「玩」各有自己的周期。 */
+/** 「吃」和「玩」各有自己的周期。每种主要货币的设置分开保存。 */
 export interface BudgetCycle {
   id: string
+  currency: Currency
   scope: 'eat' | 'play'
   kind: 'week' | 'month'
   /** 每周：1～7（星期一至星期日）；每月：1～28。 */
@@ -95,6 +104,7 @@ export interface BudgetCycle {
 
 export interface Budget {
   id: string
+  currency: Currency
   scope: 'eat' | 'play'
   effectiveFrom: string
   /** null 表示从该期起关闭。 */
@@ -136,6 +146,8 @@ export interface DriveLink {
 
 export interface Settings {
   id: 'main'
+  /** 首页大字和预算使用的货币。 */
+  mainCurrency: Currency
   lastExpenseAccountId: string | null
   lastIncomeAccountId: string | null
   hideAmounts: boolean

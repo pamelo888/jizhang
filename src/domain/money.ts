@@ -1,4 +1,6 @@
-/** 金额一律用整数「仙」。解析时直接拆文本，不经过小数运算。 */
+import { CURRENCIES, type Currency } from './currency'
+
+/** 金额一律用整数「仙」，其他货币也是百分之一。解析时直接拆文本，不经过小数运算。 */
 
 export const MAX_AMOUNT_SEN = 999_999_999
 
@@ -63,8 +65,15 @@ export function formatSen(sen: number): string {
   return `${sen < 0 ? '-' : ''}${ringgit}.${digits.slice(-2)}`
 }
 
-/** 21000 → `RM210.00`，-500 → `-RM5.00` */
-export function formatRM(sen: number): string {
+/** 不带符号的金额。台币平常没有小数，所以整数时不显示 `.00`。 */
+export function formatAmount(sen: number, currency: Currency): string {
   const text = formatSen(sen)
-  return text.startsWith('-') ? `-RM${text.slice(1)}` : `RM${text}`
+  return currency === 'TWD' && text.endsWith('.00') ? text.slice(0, -3) : text
+}
+
+/** 21000 → `RM210.00`，-500 → `-RM5.00`，台币 300000 → `NT$3,000` */
+export function formatMoney(sen: number, currency: Currency): string {
+  const text = formatAmount(sen, currency)
+  const { symbol } = CURRENCIES[currency]
+  return text.startsWith('-') ? `-${symbol}${text.slice(1)}` : `${symbol}${text}`
 }

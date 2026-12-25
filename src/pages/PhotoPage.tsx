@@ -30,7 +30,7 @@ export function PhotoPage() {
     <div className="viewer">
       <header>
         <button type="button" className="icon-button" onClick={goBack} aria-label="关闭"><Icon name="close" /></button>
-        <p>{dayLabel(tx.date)}，{tx.note || describe(tx, ledger).title} {ledger.rm(tx.amountSen)}</p>
+        <p>{dayLabel(tx.date)}，{tx.note || describe(tx, ledger).title} {ledger.money(tx.amountSen, tx.currency)}</p>
       </header>
       {url && <img src={url} alt={`第 ${index + 1} 张照片`} />}
       {file === null && <p className="viewer-missing">这张照片不在这台设备上。到「设置」→「备份与恢复」可以从备份找回。</p>}

@@ -13,7 +13,7 @@ const PAGE_SIZE = 60
 /** 按日期看照片，默认只看「吃」。选择放在网址里，看完大图返回时不会变。 */
 export function AlbumPage() {
   const ledger = useLedger()
-  const { transactions, categoryById, rm } = ledger
+  const { transactions, categoryById, money } = ledger
   const [params, setParams] = useSearchParams()
   const [limit, setLimit] = useState(PAGE_SIZE)
   const all = params.get('show') === 'all'
@@ -43,7 +43,7 @@ export function AlbumPage() {
                 <li key={photoId}>
                   <Link to={`/records/${tx.id}/photos/${photoId}`}>
                     <PhotoThumb id={photoId} alt="" />
-                    <span className="album-title">{title}</span> <span>{rm(tx.amountSen)}</span>
+                    <span className="album-title">{title}</span> <span>{money(tx.amountSen, tx.currency)}</span>
                   </Link>
                 </li>
               )

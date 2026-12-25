@@ -22,7 +22,7 @@ export function reconcileAccount(
     const difference = actualSen - balance
     if (difference === 0) return 0
     await db.transactions.add({
-      ...NO_LINKS, id, type: 'adjustment', amountSen: difference, date: todayInMalaysia(now),
+      ...NO_LINKS, id, type: 'adjustment', amountSen: difference, currency: account.currency, date: todayInMalaysia(now),
       accountId, note: '', createdAt: now, updatedAt: now,
     })
     return difference

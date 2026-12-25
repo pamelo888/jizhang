@@ -56,12 +56,15 @@ export function IncomeExpenseForm({ type, heading, state, editing }: {
 
   /** 这笔算进哪个预算。两个都没设时不显示，免得干扰。 */
   const budgetHint = () => {
-    const period = periodAt(ledger.budgetCycles, draft.date)
-    if (type !== 'expense' || categoryId === '' || !period) return null
-    const has = (scope: 'eat' | 'play') => baseAt(ledger.budgets, scope, period.start) !== null
-    if (!has('eat') && !has('play')) return null
+    if (type !== 'expense' || categoryId === '') return null
+    const periodOf = (scope: 'eat' | 'play') => {
+      const period = periodAt(ledger.budgetCycles, scope, draft.date)
+      return period && baseAt(ledger.budgets, scope, period.start) !== null ? period : null
+    }
+    if (!periodOf('eat') && !periodOf('play')) return null
     const scope = isOuting ? 'play' : categoryById.get(categoryId)?.systemKey === 'eat' ? 'eat' : null
-    if (scope === null || !has(scope)) return '这笔不占预算。'
+    const period = scope && periodOf(scope)
+    if (!period) return '这笔不占预算。'
     const name = scopeName(ledger, scope)
     const today = todayInMalaysia()
     if (today < period.start || today > period.end) return `算进「${name}」${periodLabel(period)}那一期的预算。`

@@ -216,6 +216,8 @@ main { max-width: 720px; margin: 0 auto; padding: 12px var(--gutter) 32px; }
 /* 预算 */
 
 .budget-card { display: grid; gap: 14px; padding: 16px; color: inherit; text-decoration: none; }
+.budget-setting { display: grid; padding: 0 16px 16px; }
+.setting-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .budget-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-variant-numeric: tabular-nums; }
 .budget-figures dt { color: var(--muted); font-size: 13px; }
 .empty p + p { margin-top: 16px; }

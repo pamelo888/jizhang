@@ -15,7 +15,7 @@ import { useAction, useToast } from '../ui/Toast'
 
 export function BackupPage() {
   const { settings, accounts, categories, transactions, allTransactions, trips } = useLedger()
-  const { busy, error, run } = useAction()
+  const { busy, error, run } = useAction({ mayBeSlow: true })
   const [kept, setKept] = useState<boolean | null>(null)
   const toast = useToast()
   const navigate = useNavigate()

@@ -47,7 +47,7 @@ const shape: z.ZodMiniType<LedgerData> = z.strictObject({
   people: z.array(named),
   trips: z.array(named),
   budgetCycles: z.array(z.strictObject({
-    id, kind: z.enum(['week', 'month']), startDay: z.int().check(z.minimum(1), z.maximum(28)), effectiveFrom: day,
+    id, scope: z.enum(['eat', 'play']), kind: z.enum(['week', 'month']), startDay: z.int().check(z.minimum(1), z.maximum(28)), effectiveFrom: day,
   })),
   budgets: z.array(z.strictObject({
     id, scope: z.enum(['eat', 'play']), effectiveFrom: day, baseSen: z.nullable(z.int().check(z.positive())),
@@ -84,7 +84,7 @@ function findProblem(data: LedgerData): string | null {
   if (!tables.every((rows) => unique(rows.map((r) => r.id)))) return '编号重复'
   if (![data.accounts, data.people, data.trips].every((rows) => unique(rows.map((r) => r.name)))) return '名称重复'
   if (!unique(data.categories.map((c) => `${c.kind}:${c.name}`))) return '分类重复'
-  if (!unique(data.budgetCycles.map((c) => c.effectiveFrom))) return '预算周期重复'
+  if (!unique(data.budgetCycles.map((c) => `${c.scope}:${c.effectiveFrom}`))) return '预算周期重复'
   if (data.budgetCycles.some((c) => c.kind === 'week' && c.startDay > 7)) return '预算周期不对'
   if (!unique(data.budgets.map((b) => `${b.scope}:${b.effectiveFrom}`))) return '预算重复'
   if (!data.accounts.some((a) => a.archivedAt === null)) return '没有使用中的账户'

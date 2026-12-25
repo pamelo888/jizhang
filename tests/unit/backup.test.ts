@@ -95,7 +95,7 @@ describe('拒绝有问题的文件', () => {
     await expect(readBackup('')).rejects.toThrow('打不开')
     await expect(readBackup(text.slice(0, -20))).rejects.toThrow('打不开')
     for (const other of ['null', '[]', '3', '{"app":"other","format":1}']) await expect(readBackup(other)).rejects.toThrow('不是记账')
-    await expect(readBackup(await change((f) => { f.format = 3 }))).rejects.toThrow('更新版本')
+    await expect(readBackup(await change((f) => { f.format = 4 }))).rejects.toThrow('更新版本')
     await expect(readBackup(await change((f) => { f.data.transactions[0].amountSen += 1 }))).rejects.toThrow('损坏')
     await expect(readBackup(await change((f) => { delete f.data }))).rejects.toThrow('损坏')
     await expect(readBackup(await change((f) => { f.exportedAt = null }))).rejects.toThrow('损坏')

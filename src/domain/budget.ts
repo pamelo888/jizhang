@@ -32,13 +32,14 @@ export function previousStart(rule: CycleRule, date: string): string {
   return day
 }
 
-export interface Period { start: string; end: string; cycleId: string }
+export interface Period { start: string; end: string; cycleId: string; kind: CycleRule['kind'] }
 
-/** 某一天在哪一期；还没有设置周期时是 null。换周期时，旧周期的最后一期提早结束。 */
-export function periodAt(cycles: BudgetCycle[], date: string): Period | null {
+/** 一个预算的某一天在哪一期；还没有设置周期时是 null。换周期时，旧周期的最后一期提早结束。 */
+export function periodAt(cycles: BudgetCycle[], scope: Scope, date: string): Period | null {
   let cycle: BudgetCycle | undefined
   let next: BudgetCycle | undefined
   for (const c of cycles) {
+    if (c.scope !== scope) continue
     if (c.effectiveFrom <= date) {
       if (!cycle || c.effectiveFrom > cycle.effectiveFrom) cycle = c
     } else if (!next || c.effectiveFrom < next.effectiveFrom) next = c
@@ -50,7 +51,24 @@ export function periodAt(cycles: BudgetCycle[], date: string): Period | null {
     start: start < cycle.effectiveFrom ? cycle.effectiveFrom : start,
     end: next && next.effectiveFrom <= end ? addDays(next.effectiveFrom, -1) : end,
     cycleId: cycle.id,
+    kind: cycle.kind,
   }
+}
+
+/** 换成新周期时，从哪天开始。 */
+export function newCycleStart(cycles: BudgetCycle[], budgets: Budget[], scope: Scope, rule: CycleRule, today: string): string {
+  const current = periodAt(cycles, scope, today)
+  // 第一次设置：从今天所在的那一期算起。
+  if (!current) return previousStart(rule, today)
+  // 正在用的先照旧，等到新的开始日；关闭了的没有东西要等，今天就开始。
+  return baseAt(budgets, scope, current.start) === null ? today : nextStart(rule, today)
+}
+
+/** 旧版两个预算共用一个周期。拆开后各有一份，日期和额度不变；没设过的那个不用留。 */
+export function splitCycles(shared: Omit<BudgetCycle, 'scope'>[], budgets: Budget[]): BudgetCycle[] {
+  return SCOPES
+    .filter((scope) => budgets.some((b) => b.scope === scope && b.baseSen !== null))
+    .flatMap((scope) => shared.map((c) => ({ ...c, id: `${c.id}-${scope}`, scope })))
 }
 
 /** 某一天生效的基础额度，null 表示没设或已关闭。 */
@@ -108,7 +126,7 @@ export function budgetHistory(data: BudgetData, scope: Scope, today: string): Bu
   let position = 0
   let carrySen = 0
   let cycleId = ''
-  for (let period = periodAt(budgetCycles, first); period && period.start <= today; period = periodAt(budgetCycles, addDays(period.end, 1))) {
+  for (let period = periodAt(budgetCycles, scope, first); period && period.start <= today; period = periodAt(budgetCycles, scope, addDays(period.end, 1))) {
     let net = 0
     while (position < spending.length && spending[position]![0] <= period.end) net += spending[position++]![1]
     if (period.cycleId !== cycleId) carrySen = 0

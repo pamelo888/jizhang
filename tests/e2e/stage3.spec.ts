@@ -76,7 +76,7 @@ test('损坏、较新或不相关的文件会被拒绝，原数据不变', async
   for (const [bad, message] of [
     ['你好', '打不开'],
     ['{"a":1}', '这不是记账 App 的备份文件'],
-    [text.replace('"format":2', '"format":3'), '更新版本'],
+    [text.replace('"format":3', '"format":4'), '更新版本'],
     [text.replace('TNG', 'TNX'), '已损坏'],
   ] as const) {
     await choose(page, bad)

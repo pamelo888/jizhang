@@ -17,7 +17,7 @@ const countRecords = (transactions: { deletedAt: number | null }[]) =>
 export function RestoreBackup({ onExportFirst, onDone }: { onExportFirst?: () => void; onDone: () => void }) {
   const { accounts, transactions, rm } = useLedger()
   const [backup, setBackup] = useState<Backup | null>(null)
-  const { busy, error, run } = useAction()
+  const { busy, error, run } = useAction({ mayBeSlow: true })
   const toast = useToast()
 
   const choose = (event: ChangeEvent<HTMLInputElement>) => {

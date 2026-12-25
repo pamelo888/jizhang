@@ -16,7 +16,7 @@ export function PhotoBackup() {
   const { allTransactions } = useLedger()
   const missing = useLiveQuery(async () => (await missingPhotoIds(db)).length)
   const [result, setResult] = useState<string | null>(null)
-  const { busy, error, run } = useAction()
+  const { busy, error, run } = useAction({ mayBeSlow: true })
   const total = allTransactions.reduce((sum, t) => sum + t.photoIds.length, 0)
   if (missing === undefined) return null
   if (total === 0) return <p className="muted">还没有照片。</p>

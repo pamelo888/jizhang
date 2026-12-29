@@ -23,10 +23,10 @@ async function spend(page: Page, amount: string, category: string, { trip = '', 
 test.beforeEach(({ page }) => setUp(page))
 
 test('你来验证：吃 + 本月的合计等于统计；槟城旅行共 RM110', async ({ page }) => {
-  await spend(page, '12', '吃', { note: '鸡饭' })
-  await spend(page, '60', '吃', { trip: '槟城旅行', note: '好料' })
-  await spend(page, '20', '交通', { trip: '槟城旅行' })
-  await spend(page, '30', '玩', { trip: '槟城旅行' })
+  await spend(page, '12.00', '吃', { note: '鸡饭' })
+  await spend(page, '60.00', '吃', { trip: '槟城旅行', note: '好料' })
+  await spend(page, '20.00', '交通', { trip: '槟城旅行' })
+  await spend(page, '30.00', '玩', { trip: '槟城旅行' })
 
   await page.goto(`${TEST}#/stats`)
   const categories = page.getByLabel('支出分类')
@@ -57,8 +57,8 @@ test('你来验证：吃 + 本月的合计等于统计；槟城旅行共 RM110',
 })
 
 test('搜索：边打边找，没有结果时有说明，可以清除', async ({ page }) => {
-  await spend(page, '8', '吃', { note: '椰浆饭' })
-  await spend(page, '5', '交通')
+  await spend(page, '8.00', '吃', { note: '椰浆饭' })
+  await spend(page, '5.00', '交通')
   await page.goto(`${TEST}#/records`)
   await page.getByLabel('搜索').pressSequentially('椰浆')
   await expect(page.getByLabel('搜索')).toHaveValue('椰浆')
@@ -71,7 +71,7 @@ test('搜索：边打边找，没有结果时有说明，可以清除', async ({
 })
 
 test('换月份：不能看未来，点图里的月份会跳过去，隐藏金额也有效', async ({ page }) => {
-  await spend(page, '40', '吃')
+  await spend(page, '40.00', '吃')
   await page.goto(`${TEST}#/stats`)
   await expect(page.getByRole('button', { name: '下个月' })).toBeDisabled()
   await page.getByRole('button', { name: '上个月' }).click()
@@ -90,7 +90,7 @@ test('换月份：不能看未来，点图里的月份会跳过去，隐藏金�
 })
 
 test('1 万条记录时，首页、筛选和统计都在 1 秒内显示', async ({ page }) => {
-  await spend(page, '1', '吃')
+  await spend(page, '1.00', '吃')
   await page.evaluate(() => new Promise<void>((resolve, reject) => {
     const request = indexedDB.open('jizhang-ledger-test')
     request.onsuccess = () => {

@@ -25,14 +25,14 @@ for (const network of ['没有网络', '有讯号但连不上'] as const) {
 
     await open(page, '')
     await open(page, 'new')
-    await amount(page).fill('10')
+    await amount(page).fill('10.00')
     await page.getByRole('button', { name: '吃', exact: true }).click()
     await save(page)
     await quick(total(page)).toContainText('RM200.00')
 
     await open(page, 'new')
     await page.getByRole('tab', { name: '转账' }).click()
-    await amount(page).fill('5')
+    await amount(page).fill('5.00')
     await page.getByRole('group', { name: '转到哪里' }).getByRole('button', { name: '现金', exact: true }).click()
     await save(page)
     await home(page)
@@ -40,7 +40,7 @@ for (const network of ['没有网络', '有讯号但连不上'] as const) {
     await open(page, 'new')
     await page.getByRole('tab', { name: '欠款' }).click()
     await page.getByRole('button', { name: '我欠朋友', exact: true }).click()
-    await amount(page).fill('20')
+    await amount(page).fill('20.00')
     await page.getByLabel('朋友的名字').fill('小美')
     await save(page)
     await quick(total(page)).toContainText('RM220.00')
@@ -54,7 +54,7 @@ for (const network of ['没有网络', '有讯号但连不上'] as const) {
     await open(page, '')
     await page.getByRole('list', { name: '账户' }).getByRole('link', { name: /现金/ }).click()
     await page.getByRole('link', { name: '对账' }).click()
-    await page.getByRole('textbox', { name: '实际余额' }).fill('90')
+    await page.getByRole('textbox', { name: '实际余额' }).fill('90.00')
     await page.getByRole('button', { name: '对账', exact: true }).click()
     await page.getByRole('button', { name: '确认调整' }).click()
     await quick(page.locator('.total-amount')).toHaveText('RM90.00')
@@ -62,7 +62,7 @@ for (const network of ['没有网络', '有讯号但连不上'] as const) {
 
     await open(page, 'budget')
     await page.getByRole('link', { name: '设置吃的预算' }).click()
-    await page.getByLabel('每周的额度').fill('100')
+    await page.getByLabel('每周的额度').fill('100.00')
     await page.getByRole('button', { name: '保存' }).click()
     await quick(page.getByText('RM10.00 / RM100.00')).toBeVisible()
 
@@ -93,7 +93,7 @@ test('浏览器迟迟没有回到上一页时，保存后也会离开表单', as
   await setUp(page)
   await page.evaluate(() => { history.go = () => {}; history.back = () => {} })
   await open(page, 'new')
-  await amount(page).fill('10')
+  await amount(page).fill('10.00')
   await page.getByRole('button', { name: '吃', exact: true }).click()
   await save(page)
   await expect(total(page)).toContainText('RM200.00')
@@ -102,7 +102,7 @@ test('浏览器迟迟没有回到上一页时，保存后也会离开表单', as
 test('存得太慢时会说出来，存好后照常完成', async ({ page }) => {
   await setUp(page)
   await open(page, 'new')
-  await amount(page).fill('10')
+  await amount(page).fill('10.00')
   await page.getByRole('button', { name: '吃', exact: true }).click()
   // 另一边占住数据库，让这次保存一直等。
   await page.evaluate(() => new Promise<void>((resolve) => {
@@ -124,7 +124,7 @@ test('存得太慢时会说出来，存好后照常完成', async ({ page }) => 
 test('一直存不进去时说明没有存，内容还在，放开后能再存', async ({ page }) => {
   await setUp(page)
   await open(page, 'new')
-  await amount(page).fill('10')
+  await amount(page).fill('10.00')
   await page.getByRole('button', { name: '吃', exact: true }).click()
   await page.evaluate(() => new Promise<void>((resolve) => {
     const request = indexedDB.open('jizhang-ledger-test')
@@ -137,7 +137,7 @@ test('一直存不进去时说明没有存，内容还在，放开后能再存',
   }))
   await save(page)
   await expect(page.getByRole('alert').filter({ hasText: '没有存进去（停在「等待账本」）' })).toBeVisible({ timeout: 20_000 })
-  await expect(amount(page)).toHaveValue('10')
+  await expect(amount(page)).toHaveValue('10.00')
   await page.evaluate(() => { (window as { release?: boolean }).release = true })
   await save(page)
   await expect(total(page)).toContainText('RM200.00')
@@ -152,7 +152,7 @@ test('在背景的页面不读账本，回来时才更新', async ({ page, conte
   await setVisibility('hidden')
   const other = await context.newPage()
   await other.goto(`${TEST}#/new`)
-  await amount(other).fill('10')
+  await amount(other).fill('10.00')
   await other.getByRole('button', { name: '吃', exact: true }).click()
   await save(other)
   await expect(total(other)).toContainText('RM200.00')
@@ -191,13 +191,13 @@ test('另一个页面读账本读到一半被手机暂停时，这边照样马�
     await page.getByRole('button', { name: '吃', exact: true }).click()
     await save(page)
   }
-  await spend('10')
+  await spend('10.00')
   await expect(total(page)).toContainText('RM200.00')
   await other.waitForFunction(() => (window as { holding?: boolean }).holding)
   // Playwright 里的页面不会真的被暂停，所以只送出浏览器在暂停前发的通知。
   await other.evaluate(() => { document.dispatchEvent(new Event('freeze')) })
 
-  await spend('5')
+  await spend('5.00')
   await expect(total(page)).toContainText('RM195.00', { timeout: 1_500 })
 
   // 放弃读取的页面会重新读，看到最新的账。

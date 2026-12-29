@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
 import { closeBudget, setBudget } from '../actions/budgets'
 import { rule } from '../actions/core'
+import { AmountInput } from '../components/AmountInput'
 import { FormError, Page } from '../components/Page'
 import { db } from '../db/db'
 import { baseAt, newCycleStart, periodAt, weekdayOf, type CycleRule, type Scope } from '../domain/budget'
@@ -106,8 +107,7 @@ function BudgetForm({ scope }: { scope: Scope }) {
           </label>
         )}
         <label className="field">{t(kind === 'week' ? '每周的额度（{symbol}）' : '每月的额度（{symbol}）', { symbol: CURRENCIES[ledger.mainCurrency].symbol })}
-          <input inputMode="decimal" autoComplete="off" value={text}
-            onChange={(event) => { setText(event.target.value); setError(null) }} />
+          <AmountInput value={text} onText={(next) => { setText(next); setError(null) }} />
         </label>
         <p className="hint-box" role="note">{note}</p>
         <FormError text={error} />

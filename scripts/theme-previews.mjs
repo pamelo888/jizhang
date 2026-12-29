@@ -29,17 +29,17 @@ for (const [language, words] of Object.entries(LANGUAGES)) {
   }
 
   await page.goto(url)
-  for (const [name, balance] of [['TNG', '160'], ['Maybank', '320.50'], [words.cash, '100']]) {
+  for (const [name, balance] of [['TNG', '160.00'], ['Maybank', '320.50'], [words.cash, '100.00']]) {
     await page.getByLabel(words.balance(name), { exact: true }).fill(balance)
   }
   await page.getByRole('button', { name: words.start }).click()
   await page.getByLabel(words.total, { exact: true }).waitFor()
   for (const scope of ['eat', 'play']) {
     await page.goto(`${url}#/budget/${scope}/edit`)
-    await page.getByLabel(words.limit).fill('100')
+    await page.getByLabel(words.limit).fill('100.00')
     await save()
   }
-  for (const [amount, category] of [['38', words.eat], ['25', words.play]]) {
+  for (const [amount, category] of [['38.00', words.eat], ['25.00', words.play]]) {
     await page.goto(`${url}#/new`)
     await page.getByLabel(words.amount, { exact: true }).fill(amount)
     await page.getByRole('button', { name: category, exact: true }).click()

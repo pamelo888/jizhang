@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { AmountInput } from '../../components/AmountInput'
 import type { Account, Transaction } from '../../db/types'
 import { CURRENCIES, type Currency } from '../../domain/currency'
 import { isValidDate, todayInMalaysia } from '../../domain/date'
@@ -98,7 +99,7 @@ export function CounterField({ label, currency, value, onChange }: {
 }) {
   return (
     <label className="field">{label}{t('（{symbol}）', { symbol: CURRENCIES[currency].symbol })}
-      <input inputMode="decimal" autoComplete="off" placeholder="0.00" value={value} onChange={(event) => onChange(event.target.value)} />
+      <AmountInput value={value} onText={onChange} />
     </label>
   )
 }

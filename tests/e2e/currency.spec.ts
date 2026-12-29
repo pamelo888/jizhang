@@ -11,7 +11,7 @@ async function addTaiwanCash(page: Page) {
   await page.getByRole('link', { name: '添加账户' }).click()
   await page.getByLabel('名称').fill('台币现金')
   await press(page, 'NT$ 台币')
-  await page.getByLabel('初始余额', { exact: true }).fill('500')
+  await page.getByLabel('初始余额', { exact: true }).fill('500.00')
   await press(page, '保存')
   await expect(others(page)).toContainText('NT$500')
 }
@@ -27,12 +27,12 @@ test.describe('主要用 RM，另外有台币', () => {
     await expect(total(page)).toContainText('RM210.00')
     await page.goto(`${TEST}#/new`)
     await page.getByRole('tab', { name: '转账' }).click()
-    await amount(page, '100')
+    await amount(page, '100.00')
     await pick(page, '从哪里转出', /^现金$/)
     await pick(page, '转到哪里', /台币现金/)
     await press(page, '保存')
     await expect(page.getByText('收到多少台币：请输入金额')).toBeVisible()
-    await page.getByLabel('台币现金收到多少').fill('700')
+    await page.getByLabel('台币现金收到多少').fill('700.00')
     await press(page, '保存')
     await expect(page.getByText('已转账，现金 RM0.00，台币现金 NT$1,200')).toBeVisible()
     await expect(total(page)).toContainText('RM110.00')
@@ -47,11 +47,11 @@ test.describe('主要用 RM，另外有台币', () => {
 
   test('台币支出：不占 RM 预算，统计分开看，明细筛选也分开', async ({ page }) => {
     await page.goto(`${TEST}#/budget/eat/edit`)
-    await page.getByLabel('每周的额度（RM）').fill('100')
+    await page.getByLabel('每周的额度（RM）').fill('100.00')
     await press(page, '保存')
     await expect(page.getByText('吃的预算已设好')).toBeVisible()
     await page.goto(`${TEST}#/new`)
-    await amount(page, '200')
+    await amount(page, '200.00')
     await press(page, '吃')
     await press(page, /台币现金/)
     await expect(page.getByText('这笔台币不占预算')).toBeVisible()
@@ -70,7 +70,7 @@ test.describe('主要用 RM，另外有台币', () => {
 
   test('朋友帮我付 NT$300：用 RM 还，自己填抵掉多少', async ({ page }) => {
     await page.goto(`${TEST}#/new`)
-    await amount(page, '300')
+    await amount(page, '300.00')
     await press(page, '吃')
     await press(page, '朋友帮我付')
     await page.getByLabel('谁帮我付').fill('阿明')
@@ -87,8 +87,8 @@ test.describe('主要用 RM，另外有台币', () => {
     // 300 是台币的数字，不能当成 RM300。
     await expect(page.getByLabel('金额', { exact: true })).toHaveValue('')
     await expect(page.getByLabel('抵掉多少欠款')).toHaveValue('300.00')
-    await amount(page, '28')
-    await page.getByLabel('抵掉多少欠款').fill('200')
+    await amount(page, '28.00')
+    await page.getByLabel('抵掉多少欠款').fill('200.00')
     await press(page, '保存')
     await expect(page.getByText('还剩 NT$100，TNG余额 RM32.00')).toBeVisible()
     await expect(page.getByText('已还 NT$200，还剩 NT$100')).toBeVisible()
@@ -96,7 +96,7 @@ test.describe('主要用 RM，另外有台币', () => {
 
   test('有记录后货币锁住；隐藏金额时两种都看不到', async ({ page }) => {
     await page.goto(`${TEST}#/new`)
-    await amount(page, '200')
+    await amount(page, '200.00')
     await press(page, '吃')
     await press(page, /台币现金/)
     await press(page, '保存')
@@ -111,7 +111,7 @@ test.describe('主要用 RM，另外有台币', () => {
 
   test('换主要货币：先说明，旧账不变，预算重新设', async ({ page }) => {
     await page.goto(`${TEST}#/budget/eat/edit`)
-    await page.getByLabel('每周的额度（RM）').fill('100')
+    await page.getByLabel('每周的额度（RM）').fill('100.00')
     await press(page, '保存')
     await expect(page.getByText('吃的预算已设好')).toBeVisible()
     await page.goto(`${TEST}#/settings`)
@@ -132,11 +132,11 @@ test.describe('主要用 RM，另外有台币', () => {
 test('在台湾的留学生：第一次打开选台币', async ({ page }) => {
   await page.goto(TEST)
   await press(page, 'NT$ 台币')
-  await page.getByLabel('悠游卡余额', { exact: true }).fill('3000')
+  await page.getByLabel('悠游卡余额', { exact: true }).fill('3000.00')
   await press(page, '添加账户')
   await page.getByLabel('第 4 个账户的名称').fill('TNG')
   await page.getByLabel('TNG的货币').selectOption('MYR')
-  await page.getByLabel('TNG余额', { exact: true }).fill('100')
+  await page.getByLabel('TNG余额', { exact: true }).fill('100.00')
   await press(page, '开始记账')
   await expect(total(page).locator('.total-amount')).toHaveText('NT$3,000')
   await expect(others(page)).toContainText('RM100.00')

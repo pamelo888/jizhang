@@ -42,7 +42,7 @@ const download = async (page: Page, button: string) => {
 test.beforeEach(({ page }) => setUp(page))
 
 test('你来验证：记吃加照片，明细有小图，点开看大图，相册里也有', async ({ page }) => {
-  await eat(page, '8', '椰浆饭', [file(await takePhoto(page, 'red')), file(await takePhoto(page, 'blue'))])
+  await eat(page, '8.00', '椰浆饭', [file(await takePhoto(page, 'red')), file(await takePhoto(page, 'blue'))])
   await page.getByRole('navigation').getByRole('link', { name: '明细' }).click()
   const row = page.getByRole('link', { name: /吃.*8\.00/ })
   await expect(row.getByRole('img', { name: '照片' })).toBeVisible()
@@ -58,7 +58,7 @@ test('你来验证：记吃加照片，明细有小图，点开看大图，相�
   await page.goBack()
   await expect(page.getByRole('heading', { name: '支出' })).toBeVisible()
 
-  await eat(page, '80', '收据', [file(await takePhoto(page, 'green'))], '购物')
+  await eat(page, '80.00', '收据', [file(await takePhoto(page, 'green'))], '购物')
   await page.goto(`${TEST}#/records`)
   await page.getByRole('link', { name: '美食相册' }).click()
   await expect(page.getByRole('link', { name: '椰浆饭 RM8.00' })).toHaveCount(2)
@@ -83,7 +83,7 @@ test('拍摄地点不会留下；最多 3 张；打不开的会说明；可以�
   await page.getByRole('button', { name: '拿掉第 1 张照片' }).click()
   await expect(page.getByLabel('拍照')).toBeAttached()
 
-  await page.getByLabel('金额', { exact: true }).fill('8')
+  await page.getByLabel('金额', { exact: true }).fill('8.00')
   await page.getByRole('button', { name: '吃', exact: true }).click()
   await page.getByRole('button', { name: '保存', exact: true }).click()
   await expect(page.getByRole('heading', { name: '记账' })).toBeVisible()
@@ -99,7 +99,7 @@ test('拍摄地点不会留下；最多 3 张；打不开的会说明；可以�
 })
 
 test('换手机：恢复账本后，从导出的压缩包找回照片', async ({ page, browser }) => {
-  await eat(page, '8', '椰浆饭', [file(await takePhoto(page, 'red')), file(await takePhoto(page, 'blue'))])
+  await eat(page, '8.00', '椰浆饭', [file(await takePhoto(page, 'red')), file(await takePhoto(page, 'blue'))])
   await page.goto(`${TEST}#/backup`)
   const ledger = await download(page, '导出备份')
   const photos = await download(page, '导出照片')
@@ -139,7 +139,7 @@ test('照片单独上传到 Drive', async ({ page }) => {
   await page.getByLabel('连接码').fill(code)
   await page.getByRole('button', { name: '连接并备份' }).click()
   await expect(page.getByText('全部已备份')).toBeVisible()
-  await eat(page, '8', '椰浆饭', [file(await takePhoto(page, 'red'))])
+  await eat(page, '8.00', '椰浆饭', [file(await takePhoto(page, 'red'))])
   await page.goto(`${TEST}#/drive`)
   await expect(page.getByText('有新改动')).toBeVisible()
   await page.getByRole('button', { name: '现在备份' }).click()

@@ -14,15 +14,15 @@ async function addAccount(page: Page, name: string, balance: string) {
 
 test('四个账户时全部显示，还能直接添加', async ({ page }) => {
   await setUp(page)
-  await addAccount(page, 'Maybank', '1')
+  await addAccount(page, 'Maybank', '1.00')
   await page.goto(`${TEST}#/`)
   await expect(cards(page)).toHaveText([/TNG/, /Grab/, /现金/, /Maybank/, '添加账户'])
 })
 
 test('首页只显示前四个，收起来的照样算进总额，换顺序后跟着变', async ({ page }) => {
   await setUp(page)
-  await addAccount(page, 'Maybank', '1')
-  await addAccount(page, 'ShopeePay', '5')
+  await addAccount(page, 'Maybank', '1.00')
+  await addAccount(page, 'ShopeePay', '5.00')
   await expect(page.getByText('已添加「ShopeePay」，首页只显示前 4 个')).toBeVisible()
   await page.goto(`${TEST}#/`)
   await expect(cards(page)).toHaveText([/TNG/, /Grab/, /现金/, /Maybank/, '查看全部 5 个账户'])

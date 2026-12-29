@@ -499,7 +499,6 @@ export const EN = {
   '数字键盘': 'Number pad',
   '加': 'Plus',
   '减': 'Minus',
-  '小数点': 'Decimal point',
   '修改收入': 'Edit income',
   '修改支出': 'Edit expense',
   '修改转账': 'Edit transfer',

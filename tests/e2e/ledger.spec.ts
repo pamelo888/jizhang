@@ -10,7 +10,7 @@ test.beforeEach(({ page }) => setUp(page))
 
 test('你来验证：210 → 197.50 → 删除 → 撤销 → 回收站恢复', async ({ page }) => {
   await page.getByRole('navigation').getByRole('link', { name: '记一笔' }).click()
-  for (const name of ['1', '2', '小数点', '5', '0']) await key(page, name)
+  for (const name of ['1', '2', '5', '0']) await key(page, name)
   await page.getByRole('button', { name: '吃' }).click()
   await expect(page.getByRole('button', { name: 'TNG' })).toHaveAttribute('aria-pressed', 'true')
   await save(page)
@@ -36,22 +36,22 @@ test('你来验证：210 → 197.50 → 删除 → 撤销 → 回收站恢复', 
 
 test('金额加减、出错提示、保留已输入的内容', async ({ page }) => {
   await page.goto(`${TEST}#/new`)
-  for (const name of ['1', '2', '小数点', '5', '0', '加']) await key(page, name)
+  for (const name of ['1', '2', '5', '0', '加']) await key(page, name)
   await page.getByRole('button', { name: '吃' }).click()
   await save(page)
   await expect(page.getByText('算式还没写完')).toBeVisible()
-  await key(page, '3')
+  for (const name of ['3', '00']) await key(page, name)
   await expect(page.getByText('= RM15.50')).toBeVisible()
   await save(page)
   await expect(total(page)).toContainText('RM194.50')
 
   await page.goto(`${TEST}#/new`)
-  await amountInput(page).fill('12.345')
-  await expect(page.getByText('最多两位小数')).toBeVisible()
-  await amountInput(page).fill('12')
+  await amountInput(page).fill('12345678.90')
+  await expect(page.getByText('金额太大了')).toBeVisible()
+  await amountInput(page).fill('12.00')
   await save(page)
   await expect(page.getByText('请选择分类')).toBeVisible()
-  await expect(amountInput(page)).toHaveValue('12')
+  await expect(amountInput(page)).toHaveValue('12.00')
 })
 
 test('重新打开 App 直接进入记一笔，可以关掉', async ({ page }) => {
@@ -77,7 +77,7 @@ test('「玩」自动打开出去玩；出行名称可以再选', async ({ page 
   await page.getByRole('button', { name: '交通' }).click()
   await expect(outing).not.toBeChecked()
   await outing.click()
-  await amountInput(page).fill('20')
+  await amountInput(page).fill('20.00')
   await page.getByLabel('出行名称').fill('槟城旅行')
   await save(page)
   await expect(page.getByText(/TNG · 槟城旅行/)).toBeVisible()
@@ -91,7 +91,7 @@ test('「玩」自动打开出去玩；出行名称可以再选', async ({ page 
 
 test('余额不足会提醒，仍可保存；写备注时直接按保存也有效', async ({ page }) => {
   await page.goto(`${TEST}#/new`)
-  await amountInput(page).fill('65')
+  await amountInput(page).fill('65.00')
   await page.getByRole('button', { name: '购物' }).click()
   await expect(page.getByText(/会变成 -RM5\.00/)).toBeVisible()
   await page.getByLabel('备注').click()
@@ -103,7 +103,7 @@ test('余额不足会提醒，仍可保存；写备注时直接按保存也有�
 
 test('补记开始日期之前的支出：说明只进统计，余额不变', async ({ page }) => {
   await page.goto(`${TEST}#/new`)
-  await amountInput(page).fill('10')
+  await amountInput(page).fill('10.00')
   await page.getByRole('button', { name: '吃' }).click()
   await page.getByLabel('日期').fill('2020-01-01')
   await expect(page.getByText(/它的余额不变，支出和收入仍会进统计/)).toBeVisible()
@@ -115,7 +115,7 @@ test('修改记录、收入', async ({ page }) => {
   await page.goto(`${TEST}#/new`)
   await page.getByRole('tab', { name: '收入' }).click()
   await expect(page.getByRole('switch')).toHaveCount(0)
-  await amountInput(page).fill('100')
+  await amountInput(page).fill('100.00')
   await page.getByRole('button', { name: '零花钱' }).click()
   await page.getByRole('button', { name: '现金' }).click()
   await save(page)
@@ -123,7 +123,7 @@ test('修改记录、收入', async ({ page }) => {
   await page.getByRole('link', { name: /零花钱/ }).click()
   await page.getByRole('link', { name: '修改' }).click()
   await expect(amountInput(page)).toHaveValue('100.00')
-  await amountInput(page).fill('80')
+  await amountInput(page).fill('80.00')
   await save(page)
   await expect(page.getByText('+80.00')).toBeVisible()
   await page.getByRole('button', { name: '返回' }).click()
@@ -142,7 +142,7 @@ test('隐藏金额会记住，输入时仍看得见', async ({ page }) => {
 test('添加不计入的账户、改名、删除；分类可以添加', async ({ page }) => {
   await page.getByRole('link', { name: '添加账户' }).click()
   await page.getByLabel('名称').fill('Maybank')
-  await page.getByLabel('初始余额', { exact: true }).fill('1000')
+  await page.getByLabel('初始余额', { exact: true }).fill('1000.00')
   await page.getByRole('switch').click()
   await save(page)
   await expect(page.getByRole('link', { name: /Maybank.*1,000\.00.*不计入/ })).toBeVisible()

@@ -1,9 +1,10 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { AmountInput } from '../../components/AmountInput'
 import { Icon } from '../../components/Icon'
 import { Keypad } from '../../components/Keypad'
 import { FormError } from '../../components/Page'
 import { CURRENCIES, type Currency } from '../../domain/currency'
-import { pressKey } from '../../domain/keypad'
+import { pressKey, pushAmount } from '../../domain/keypad'
 import { formatMoney, parseAmount } from '../../domain/money'
 import { Peek } from '../../themes/art'
 import { useGoBack } from '../../ui/navigation'
@@ -53,8 +54,8 @@ export function AmountForm({ heading, currency, amountText, onAmount, busy, erro
           <label className="amount-field">
             <span>{CURRENCIES[currency].symbol}</span>
             {/* inputMode="none"：手机上用下面的键盘，电脑上可以直接打字。 */}
-            <input aria-label={t('金额')} inputMode="none" autoComplete="off" autoFocus placeholder="0.00"
-              value={amountText} onChange={(event) => onAmount(event.target.value)} />
+            <AmountInput aria-label={t('金额')} inputMode="none" autoFocus push={pushAmount}
+              value={amountText} onText={onAmount} />
           </label>
         </div>
         <p className="amount-hint" aria-live="polite">

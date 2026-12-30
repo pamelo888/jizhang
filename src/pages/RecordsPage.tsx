@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
+import { AmountInput } from '../components/AmountInput'
 import { Page } from '../components/Page'
 import { RecordList } from '../components/RecordList'
 import { CURRENCIES, type Currency } from '../domain/currency'
@@ -136,10 +137,10 @@ function FilterPanel({ filters, change }: { filters: Filters; change: (changes: 
           <input type="date" value={filters.to} min={filters.from || undefined} onChange={(event) => change({ to: event.target.value })} />
         </label>
         <label className="field">{t('最少')}{unit}
-          <input inputMode="decimal" autoComplete="off" value={filters.min} onChange={(event) => change({ min: event.target.value })} />
+          <AmountInput placeholder="" value={filters.min} onText={(min) => change({ min })} />
         </label>
         <label className="field">{t('最多')}{unit}
-          <input inputMode="decimal" autoComplete="off" value={filters.max} onChange={(event) => change({ max: event.target.value })} />
+          <AmountInput placeholder="" value={filters.max} onText={(max) => change({ max })} />
         </label>
       </div>
     </div>

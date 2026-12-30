@@ -55,7 +55,7 @@ test('记账后约半分钟自动备份，断网时等恢复后补传', async ({
   expect(amounts(script.saved[1]!)).toEqual([1250])
 
   await context.setOffline(true)
-  await eat(page, '8')
+  await eat(page, '8.00')
   await expect(page.getByLabel('可支配总额', { exact: true })).toContainText('RM189.50')
   await page.clock.runFor(120_000)
   expect(script.saved).toHaveLength(2)

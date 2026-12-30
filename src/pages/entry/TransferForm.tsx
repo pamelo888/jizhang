@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { rule } from '../../actions/core'
 import { createTransfer, updateTransfer } from '../../actions/transfers'
+import { AmountInput } from '../../components/AmountInput'
 import { db } from '../../db/db'
 import type { Transaction } from '../../db/types'
 import { CURRENCIES } from '../../domain/currency'
@@ -83,8 +84,7 @@ export function TransferForm({ heading, state, editing }: { heading: ReactNode; 
         </>
       )}
       <label className="field">{from.currency === ledger.mainCurrency ? t('手续费（选填）') : t('手续费（选填，{symbol}）', { symbol: CURRENCIES[from.currency].symbol })}
-        <input inputMode="decimal" autoComplete="off" placeholder="0.00" value={feeText}
-          onChange={(event) => { setFeeText(event.target.value); setError(null) }} />
+        <AmountInput value={feeText} onText={(text) => { setFeeText(text); setError(null) }} />
       </label>
       {amount.ok && fee.ok && fee.sen > 0 && (
         <p className="muted">{t('{account}一共少 {amount}，手续费算进支出。', { account: accountById.get(fromId)!.name, amount: formatMoney(amount.sen + fee.sen, from.currency) })}</p>

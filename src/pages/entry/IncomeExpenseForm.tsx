@@ -4,6 +4,7 @@ import { CURRENCIES } from '../../domain/currency'
 import { todayInMalaysia } from '../../domain/date'
 import { rule } from '../../actions/core'
 import { createEntry, createSplitEntry, updateEntry, type EntryInput } from '../../actions/transactions'
+import { AmountInput } from '../../components/AmountInput'
 import { CurrencyChips } from '../../components/CurrencyChips'
 import { PhotoPicker, type PhotoDraft } from '../../components/PhotoPicker'
 import { Switch } from '../../components/Switch'
@@ -161,8 +162,7 @@ export function IncomeExpenseForm({ type, heading, state, editing }: {
               <PersonField label={t('第 {number} 位朋友', { number: index + 1 })} value={share.name} onChange={(name) => changeShare(share.key, { name })} />
               <div className="share-amount">
                 <label className="field">{t('朋友的份（{symbol}）', { symbol: CURRENCIES[currency].symbol })}
-                  <input inputMode="decimal" autoComplete="off" placeholder="0.00" value={share.amountText}
-                    onChange={(event) => changeShare(share.key, { amountText: event.target.value })} />
+                  <AmountInput value={share.amountText} onText={(amountText) => changeShare(share.key, { amountText })} />
                 </label>
                 {shares.length > 1 && (
                   <button type="button" onClick={() => setShares(shares.filter((s) => s.key !== share.key))}>{t('移除')}</button>

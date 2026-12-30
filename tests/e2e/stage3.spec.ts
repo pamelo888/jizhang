@@ -26,7 +26,7 @@ test.beforeEach(({ page }) => setUp(page))
 
 test('你来验证：导出 → 删几笔 → 恢复 → 数字全部回来', async ({ page }) => {
   await spend(page, '12.50')
-  await spend(page, '20')
+  await spend(page, '20.00')
   await expect(total(page)).toContainText('RM177.50')
 
   await page.goto(`${TEST}#/backup`)
@@ -126,7 +126,7 @@ test('超过 7 天没备份会提醒，可以延后 3 天', async ({ page }) => 
 })
 
 test('退款画面说明钱会退到哪个账户', async ({ page }) => {
-  await spend(page, '80')
+  await spend(page, '80.00')
   await page.getByRole('link', { name: /吃.*80\.00/ }).click()
   await page.getByRole('link', { name: '记退款' }).click()
   await expect(page.getByText('钱会退到TNG（原来付款的账户）')).toBeVisible()

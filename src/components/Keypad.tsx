@@ -7,7 +7,7 @@ const KEYS: [Key, string][] = [
   ['7', '7'], ['8', '8'], ['9', '9'], ['erase', '删除'],
   ['4', '4'], ['5', '5'], ['6', '6'], ['+', '加'],
   ['1', '1'], ['2', '2'], ['3', '3'], ['-', '减'],
-  ['.', '小数点'], ['0', '0'],
+  ['00', '00'], ['0', '0'],
 ]
 
 export function Keypad({ onKey, busy }: { onKey: (key: Key) => void; busy: boolean }) {
@@ -17,7 +17,7 @@ export function Keypad({ onKey, busy }: { onKey: (key: Key) => void; busy: boole
     <div className="keypad" role="group" aria-label={t('数字键盘')}>
       {KEYS.map(([key, label]) => (
         <button key={key} type="button" aria-label={translateKnown(label)} onMouseDown={keepFocus} onClick={() => onKey(key)}
-          className={/[\d.]/.test(key) ? undefined : 'key-side'}>
+          className={/\d/.test(key) ? undefined : 'key-side'}>
           {key === 'erase' ? <Icon name="erase" /> : key === '-' ? '−' : key}
         </button>
       ))}

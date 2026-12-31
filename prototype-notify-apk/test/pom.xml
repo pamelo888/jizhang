@@ -1,0 +1,22 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>my.jizhang</groupId><artifactId>notify-test</artifactId><version>1</version>
+  <properties>
+    <maven.compiler.source>1.8</maven.compiler.source><maven.compiler.target>1.8</maven.compiler.target>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <repositories><repository><id>central</id><url>https://repo1.maven.org/maven2</url></repository></repositories>
+  <dependencies>
+    <dependency><groupId>org.robolectric</groupId><artifactId>android-all</artifactId><version>8.1.0-robolectric-4611349</version><scope>provided</scope></dependency>
+    <dependency><groupId>org.robolectric</groupId><artifactId>robolectric</artifactId><version>3.8</version><scope>test</scope></dependency>
+    <dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version><scope>test</scope></dependency>
+  </dependencies>
+  <build>
+    <directory>${user.home}/apk/test-target</directory>
+    <sourceDirectory>${project.basedir}/../src</sourceDirectory>
+    <testSourceDirectory>${project.basedir}</testSourceDirectory>
+    <plugins><plugin><artifactId>maven-surefire-plugin</artifactId><configuration><systemPropertyVariables>
+      <robolectric.offline>true</robolectric.offline><robolectric.dependency.dir>${user.home}/apk/deps</robolectric.dependency.dir>
+    </systemPropertyVariables></configuration></plugin></plugins>
+  </build>
+</project>

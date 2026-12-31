@@ -41,6 +41,7 @@ public class ListenerTest {
     @Test public void readsTheKnownFormats() {
         assertEquals("汇款出去 RM 22.00", Parser.describe(TNG, "汇款成功", "RM 22.00已成功汇款到 TAN AH KAU。"));
         assertEquals("支出 RM 5.29", Parser.describe(TNG, "付款", "您已支付了RM5.29给KEDAI CONTOH SDN BHD。"));
+        assertEquals("支出 RM 18.00", Parser.describe(TNG, "DuitNow付款", "您已经支付了 RM18.00 至 KEDAI CONTOH。"));
         assertEquals("支出 RM 1,234.50", Parser.describe(TNG, "付款", "您已支付了RM1,234.50给KEDAI。"));
         assertEquals("没有金额，应该不是账", Parser.describe(TNG, "You've just earned 5 points!", "You've received 5 points from your transaction!"));
         assertTrue(Parser.describe(TNG, "Reload", "RM50.00 reloaded").contains("还认不出"));
